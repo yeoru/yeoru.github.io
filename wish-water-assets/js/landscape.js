@@ -176,7 +176,8 @@
     if(this.reduced){
      body.x=canPass?430+(i*83)%243:52+(i*87)%234;
     }else{
-     body.x+=dt*(11+q*21)*body.speed;
+     const pace=1+.32*Math.sin(t*(.44+.13*body.speed)+phase);
+     body.x+=dt*(11+q*21)*body.speed*pace;
      if(!canPass)body.x=Math.min(body.x,stop);
      if(body.x>720+r)body.x=-r;
     }
@@ -333,9 +334,12 @@
     if(elapsed<0)continue;
     const lap=Math.floor(elapsed/cycle),clock=elapsed%cycle;
     const sway=b.phase+t*(.58+.009*b.speed);
-    const x=-margin+clock*b.speed+2.3*Math.sin(sway*.72);
+    // A slow turn changes the path and heading together; the current still carries it downstream.
+    const turn=Math.sin(sway*.64+b.phase);
+    const glide=Math.cos(sway*.64+b.phase);
+    const x=-margin+clock*b.speed+10*glide+2.3*Math.sin(sway*.72);
     const water=this.surface(x,q,t),depth=Math.max(0,this.bottom(x,q,t)-water);
-    const lane=(b.row+.5+.38*Math.sin(sway*.55))/7;
+    const lane=clamp((b.row+.5+.38*Math.sin(sway*.55))/7+.09*turn);
     const anchorY=water+Math.max(0,depth-b.size*.52)*(.06+.79*lane)+2.1*Math.sin(sway);
     if(b.lap!==lap){b.dx=b.dy=b.vx=b.vy=0;b.lap=lap;b.pick=Math.random();}
     b.enter=1;
@@ -372,13 +376,14 @@
     const key=by*64+bx;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(b);
     const pool=b.group?.sprites||cloud.sprites;const sprite=pool[Math.floor((b.pick||0)*pool.length)];
     const size=b.size/Math.max(sprite.width,sprite.height),w=sprite.width*size,h=sprite.height*size;
+    const heading=b.tilt+age*b.spin*.48+.13*Math.sin(sway)+.18*glide+b.twist;
     g.save();g.imageSmoothingEnabled=true;g.translate(b.x,b.y);
-    g.rotate(b.tilt+age*b.spin*.48+.13*Math.sin(sway)+b.twist);g.globalAlpha=b.enter*(1-b.row*.037);
+    g.rotate(heading);g.globalAlpha=b.enter*(1-b.row*.037);
     g.drawImage(sprite,-w/2,-h/2,w,h);g.restore();
     if(b.y+b.size*.7>water){
      // Tint only the submerged portion of the texture, preserving transparent margins.
      g.save();g.beginPath();g.rect(b.x-b.size,water,b.size*2,Math.max(0,this.bottom(b.x,q,t)-water));g.clip();
-     g.translate(b.x,b.y);g.rotate(b.tilt+age*b.spin*.48+.13*Math.sin(sway)+b.twist);
+     g.translate(b.x,b.y);g.rotate(heading);
      g.globalAlpha=WATER_OPACITY;g.drawImage(sprite.underwater,-w/2,-h/2,w,h);g.restore();
     }
    }
