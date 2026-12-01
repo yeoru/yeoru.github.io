@@ -2,7 +2,9 @@
 (function(root){
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
  const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
- const ORDER=[0,1,2,3,4,5,6,7,8],LEVELS=[0,0,0,0,0,0,.05,.18,.48,.76];
+ const HEIGHT=420;
+ const WATER_OPACITY=.10;
+ const ORDER=[0,1,2,3,4,5,6,7,8],LEVELS=[0,.012,.024,.045,.075,.115,.18,.28,.45,.68];
  // Three staggered rings enclose a triangulated sphere. Share its topology across questions.
  function sphereMesh(){
   const sides=7, vertices=[[0,-1,0]], faces=[];
@@ -32,12 +34,12 @@
  const mesh=sphereMesh();
  class WishLandscape{
   constructor(canvas){
-   this.canvas=canvas;const scale=Math.min(2,window.devicePixelRatio||1);canvas.width=720*scale;canvas.height=300*scale;canvas.style.aspectRatio='12 / 5';canvas.style.width='100%';canvas.style.height='auto';canvas.style.imageRendering='auto';this.ctx=canvas.getContext('2d');this.ctx.setTransform(scale,0,0,scale,0,0);this.ctx.imageSmoothingEnabled=false;
+   this.canvas=canvas;const scale=Math.min(2,window.devicePixelRatio||1);canvas.width=720*scale;canvas.height=HEIGHT*scale;canvas.style.aspectRatio='12 / 7';canvas.style.width='100%';canvas.style.height='auto';canvas.style.imageRendering='auto';this.ctx=canvas.getContext('2d');this.ctx.setTransform(scale,0,0,scale,0,0);this.ctx.imageSmoothingEnabled=false;
    this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;this.removed=new Map();this.releaseAt=null;this.releasePlan=[];this.releaseWaterDelay=0;this.releaseDuration=2800;this.lastTime=null;this.flow=0;this.waterTravel=0;this.flowStartedAt=null;
    this.words=[];this.spheres=[];this.stage=0;
    let seed=79;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
    this.stars=Array.from({length:105},()=>({x:rand()*720,y:12+rand()*159,s:rand()>.94?2:1,p:rand()*6.28}));
-   this.pebbles=Array.from({length:100},()=>({x:rand()*720,y:259+rand()*33,s:1+Math.floor(rand()*3),c:rand()}));
+   this.pebbles=Array.from({length:100},()=>({x:rand()*720,y:381+rand()*33,s:1+Math.floor(rand()*3),c:rand()}));
    this.rocks=[{x:359,y:120,w:25,h:15},{x:342,y:136,w:42,h:16},{x:378,y:143,w:24,h:20},{x:328,y:154,w:52,h:24},{x:375,y:166,w:36,h:26},{x:317,y:177,w:63,h:22},{x:377,y:193,w:45,h:25},{x:307,y:201,w:61,h:28},{x:354,y:222,w:71,h:25}];
    this.inView=true;
    new IntersectionObserver(([entry])=>{this.inView=entry.isIntersecting;}).observe(canvas);
@@ -53,27 +55,31 @@
   }
   surface(x,q,time=0){
    const bend=smooth((x-330)/112),wave=(Math.sin(x*.057-time*(1.2+q*3))*.65+Math.sin(x*.147+time*.75)*.32)*(1-bend*.55);
-   return mix(184+q*8,250-q*16-10*smooth((q-.82)/.18),bend)+wave;
+   return mix(184+q*8,250-q*16-10*smooth((q-.82)/.18)+116*smooth((x-420)/105)*(1-Math.sqrt(q)),bend)+wave;
   }
-  bed(x){return mix(237,Math.min(252,this.surface(x,0,0)+12),smooth((x-322)/46))+Math.sin(x*.037)*.65;}
+  bed(x){const shelf=smooth((x-248)/87),pool=smooth((x-420)/105);return Math.max(this.surface(x,0)+3,mix(368,237,shelf)+138*pool)+Math.sin(x*.037)*.65;}
   bottom(x,q,t){if(x<=324)return this.bed(x);const neck=smooth((x-322)/46)*(1-smooth((x-420)/70));return mix(this.bed(x),Math.min(this.bed(x),this.surface(x,q,t)+2+q*12),neck);}
   rect(x,y,w,h,color,a=1){const g=this.ctx;g.globalAlpha=clamp(a);g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));g.globalAlpha=1;}
   waterPath(q,t,head){const g=this.ctx;g.beginPath();g.moveTo(0,this.surface(0,q,t));for(let x=0;x<=head;x+=2)g.lineTo(x,this.surface(x,q,t));g.lineTo(head,this.bottom(head,q,t));for(let x=head;x>=0;x-=2)g.lineTo(x,this.bottom(x,q,t));g.closePath();}
   drawWater(q,t,time){
    const g=this.ctx,travel=this.flowStartedAt===null?0:Math.max(0,time-this.flowStartedAt)/1000;
-   const head=q<.002?334:Math.min(720,336+travel*(66+q*80));this.wetFront=head;
+   const head=q<.002?334:Math.min(720,336+travel*(35+q*45));this.wetFront=head;
    g.save();g.imageSmoothingEnabled=true;
    this.waterPath(q,t,head);g.clip();
-   const waterColor='#1c403a';g.fillStyle=waterColor;g.fillRect(0,174,720,90);
+   g.fillStyle='rgba(140,211,197,'+WATER_OPACITY+')';g.fillRect(0,174,720,HEIGHT-174);
    // Continuous, subpixel reflection ribbons rather than square particles.
    for(let i=0;i<48;i++){
     const x=(i*53.71+this.waterTravel*(.4+i%5*.08))%720;if(x>head)continue;
     const f=(i*.618)%1,y=mix(this.surface(x,q,t)+1,this.bottom(x,q,t)-1,f),len=9+i%13;
     g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+len*.3,y-.7,x+len*.7,y+.7,x+len,y+.25);
-    g.strokeStyle=i%4===0?'rgba(115,152,140,.19)':'rgba(117,180,167,.17)';g.lineWidth=.45+i%3*.25;g.stroke();
+    g.strokeStyle=i%4===0?'rgba(235,246,240,.38)':'rgba(117,180,167,.17)';g.lineWidth=.45+i%3*.25;g.stroke();
    }
    g.restore();g.save();g.lineCap='round';g.lineJoin='round';
-   if(q>.003){
+   g.beginPath();g.moveTo(0,this.surface(0,q,t));
+   for(let x=2;x<head;x+=2)g.lineTo(x,this.surface(x,q,t));
+   g.lineTo(head,this.surface(head,q,t));g.lineWidth=1.2;
+   g.strokeStyle='rgba(153,214,204,.64)';g.stroke();
+   if(q>.003 && head>=444){
     // The moving rocks occlude this mouth until the existing release opens it.
     const sx=342,sy=this.surface(sx,q,t)+1,ex=444,ey=this.surface(ex,q,t)+2;
     const mouth=g.createRadialGradient(sx,sy,0,sx,sy,8);mouth.addColorStop(0,'rgba(1,7,8,.85)');mouth.addColorStop(1,'rgba(4,13,13,0)');g.fillStyle=mouth;g.beginPath();g.ellipse(sx,sy,8,4,0,0,Math.PI*2);g.fill();
@@ -197,14 +203,14 @@
    const target=e=>{
     const rect=c.getBoundingClientRect();
     const x=clamp((e.clientX-rect.left)*720/rect.width,10,710);
-    const y=(e.clientY-rect.top)*300/rect.height,surface=this.surface(x,this.flow);
+    const y=(e.clientY-rect.top)*HEIGHT/rect.height,surface=this.surface(x,this.flow);
     const depth=clamp((y-surface)/Math.max(10,this.bed(x)-surface),0,1);
     if(y<surface-12 && !cloud.pointer?.above)this.leap();cloud.pointer={x,depth,above:y<surface-12};
    };
    c.addEventListener('pointerdown',e=>{
     if(cloud.touchId!==null||e.button!==0)return;
     c.focus({preventScroll:true});c.setPointerCapture(e.pointerId);cloud.touchId=e.pointerId;target(e);
-    this.splash(cloud.swimmer.x,this.surface(cloud.swimmer.x,this.flow),0,.65);
+    this.splash(cloud.pointer.x,this.surface(cloud.pointer.x,this.flow),0,.65);
    });
    c.addEventListener('pointermove',e=>{if(e.pointerId===cloud.touchId)target(e);});
    c.addEventListener('lostpointercapture',()=>{cloud.pointer=null;cloud.touchId=null;});
@@ -221,7 +227,9 @@
   }
   splash(x,y,vx,force){
    const cloud=this.overflow;
-   if(cloud.rings.length<15)cloud.rings.push({x,y,t:0,force});
+   this.onSplash?.(force);
+   if(cloud.rings.length>=15)cloud.rings.shift();
+   cloud.rings.push({x,y,t:0,force});
    const count=this.reduced?2:Math.round(4+6*force);
    for(let i=0;i<count&&cloud.spray.length<95;i++){
     const direction=Math.random()*2-1;
@@ -278,10 +286,10 @@
     const falling=!this.reduced && clock<fallTime;
     const x=falling?entry+18*clock:entry+18*fallTime+Math.max(0,clock-fallTime)*b.speed;
     const water=this.surface(x,q,t);
-    const mound=.42+.68*Math.exp(-((x-320)**2)/24000);
+    
     const depth=Math.max(0,this.bottom(x,q,t)-water);
-    const immersion=Math.min(depth*.62,b.size*(.15+.22*(1+Math.sin(b.phase))*.5));
-    const afloat=water+immersion-b.row*3.3*mound*smooth((clock-fallTime)/1.1);
+    const immersion=Math.max(0,depth-b.size*.52)*(.06+.79*(b.row+.45+.4*Math.sin(b.phase))/7);
+    const afloat=water+immersion*smooth((clock-fallTime)/1.8);
     const anchorY=falling?mix(-25,water,(clock/fallTime)**2):afloat+1.8*Math.sin(b.phase+age*1.5);
     if(b.lap!==lap){b.dx=b.dy=b.vx=b.vy=0;b.lap=lap;b.wet=false;b.pick=Math.random();}
     if(!falling&&!b.wet){b.wet=true;if(!this.reduced){b.vy=90;this.splash(x,water,b.speed,.85);}}
@@ -326,7 +334,7 @@
      // Tint only the submerged portion of the texture, preserving transparent margins.
      g.save();g.beginPath();g.rect(b.x-b.size,water,b.size*2,Math.max(0,this.bottom(b.x,q,t)-water));g.clip();
      g.translate(b.x,b.y);g.rotate(b.tilt+age*b.spin+b.twist);
-     g.globalAlpha=.63;g.drawImage(sprite.underwater,-w/2,-h/2,w,h);g.restore();
+     g.globalAlpha=WATER_OPACITY;g.drawImage(sprite.underwater,-w/2,-h/2,w,h);g.restore();
     }
    }
    // Rings and airborne drops cross the foreground even when the river is crowded.
@@ -366,9 +374,9 @@
   tick(time){if(!document.hidden&&this.inView)this.draw(time);else this.lastTime=time;requestAnimationFrame(this.tick);}
   draw(time){
    const dt=this.lastTime===null?0:clamp((time-this.lastTime)/1000,0,.1);this.lastTime=time;const target=this.targetFlow(time);this.flow=this.reduced?target:mix(this.flow,target,1-Math.exp(-dt*3));
-   const q=this.flow,t=this.reduced?0:time/1000;this.waterTravel+=dt*(5+q*87);const g=this.ctx;g.fillStyle='#060807';g.fillRect(0,0,720,300);
+   const q=this.flow,t=this.reduced?0:time/1000;this.waterTravel+=dt*(4+q*25);const g=this.ctx;g.fillStyle='#060807';g.fillRect(0,0,720,HEIGHT);
    for(const s of this.stars){const a=.13+.5*(.5+.5*Math.sin(t*.7+s.p));this.rect(s.x,s.y,s.s,s.s,'#e0ece0',a);if(s.s===2){this.rect(s.x-2,s.y,5,1,'#d2efa2',a*.45);this.rect(s.x,s.y-2,1,5,'#d2efa2',a*.45);}}
-   for(let x=0;x<720;x+=5){const y=this.bed(x);this.rect(x,y,5,300-y,'#0c140f');if(x>this.wetFront)this.rect(x,y,5,1,'#1e2c1b');}
+   for(let x=0;x<720;x+=5){const y=this.bed(x);this.rect(x,y,5,HEIGHT-y,'#332f26');if(x>this.wetFront)this.rect(x,y,5,1,'#1e2c1b');}
    for(const p of this.pebbles)this.rect(p.x,p.y,p.s+1,p.s,p.c>.78?'#48543b':'#25331f',.65);
    this.drawWater(q,t,time);this.drawSpheres(q,t,time,dt);if(this.overflow)this.drawOverflow(q,time,dt);this.drawWords(q,t,dt);for(let i=8;i>=0;i--)this.rock(this.rocks[i],i,time);
    if(q>.8)for(let j=0;j<15;j++){const x=432+(j*67)%260,y=208+(j*19)%32,a=(.5+.5*Math.sin(t*1.4+j))*(q-.8)*3;this.rect(x,y,1,3,'#caef94',a);this.rect(x-1,y+1,3,1,'#caef94',a);}

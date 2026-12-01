@@ -19,7 +19,7 @@
    <button id="otherCountryButton" type="button" class="text-button"></button>
   </section>
   <section id="landscapeSection" hidden class="landscape" aria-label="별빛 아래 돌탑에 막혀 있는 물길">
-   <canvas id="landscape" width="720" height="300" role="img" aria-label="질문마다 연두색 다면체가 강 위에 떠오르고 마지막 소원에서 색을 띤 변이 이미지로 바뀌는 풍경"></canvas>
+   <canvas id="landscape" width="720" height="420" role="img" aria-label="질문마다 연두색 다면체가 강 위에 떠오르고 마지막 소원에서 색을 띤 변이 이미지로 바뀌는 풍경"></canvas>
    <div class="specimen-label"><span class="pulse-dot"></span><span id="specimenCaption" aria-live="polite">아직 이름 없는 물결</span></div>
    <div class="scene-coordinate" aria-hidden="true">FIELD NOTES<br>16 DESIRES / ONE CURRENT</div>
    
@@ -39,7 +39,7 @@
    <details class="privacy-details"><summary aria-label="참여 및 저장 안내 펼치기">참여·저장 안내 <span aria-hidden="true">⌄</span></summary><p class="privacy-note" id="privacyNote"></p></details>
    <button id="startButton" class="primary" disabled>물가에 앉기 <span>↗</span></button>
    <span id="connectionStatus" class="subtle" role="status"></span> <button id="connectAgain" class="text-button" type="button" hidden></button>
-   <p id="startError" class="error" role="alert"></p>
+   <a id="offlinePreview" hidden class="text-button"></a><p id="startError" class="error" role="alert"></p>
   </section>
   <section id="talk" class="conversation" hidden>
    <div class="talk-meta"><span id="questionStep">01 / 09</span><div id="progressDots" class="progress-dots" aria-label="대화 진행"></div><span id="questionKind" class="question-kind" hidden></span><span id="contextLabel"></span></div>
@@ -64,11 +64,11 @@
  </main>
  <footer><span>WISH WATER <i>by</i> YANG YEONGJU</span><span id="footerNote">각자의 이야기가 만나는 물길.</span></footer>
  <dialog id="aboutDialog"><button id="closeAbout" class="close-button" aria-label="Close">×</button><div class="eyebrow">ABOUT THIS WORK</div><h2 id="aboutTitle">물 속 다양한 이야기가 필요해.</h2><p id="aboutText"></p><p id="aboutTechnical" class="subtle"></p><p id="aboutContact" class="subtle"></p><div class="sound-settings"><label><input id="soundEnabled" type="checkbox" checked> <span id="soundLabel">돌 소리 켜기</span></label><p id="soundStatus" class="subtle">임시 합성 돌 소리</p><label class="audio-file-label" for="stoneAudioFile" id="audioFileLabel">내 돌 소리 파일 선택</label><input id="stoneAudioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac"><p id="audioHint" class="subtle">파일은 이 기기에서만 사용해요. 임의 구간을 0.5초·1초·2초로 재생합니다.</p><button id="testSound" type="button" class="text-button">소리 들어보기</button></div></dialog>
- <script src="wish-water-assets/runtime.js"></script><script src="wish-water-assets/js/data.js?v=20261108v3"></script><script src="wish-water-assets/js/core.js?v=20261201"></script><script src="wish-water-assets/js/landscape.js?v=teal2"></script><script src="wish-water-assets/js/sound.js?v=20261016v6"></script><script src="wish-water-assets/js/locales-extra.js?v=20261016v6"></script>
+ <script src="wish-water-assets/runtime.js"></script><script src="wish-water-assets/js/data.js?v=20261108v3"></script><script src="wish-water-assets/js/core.js?v=20261201"></script><script src="wish-water-assets/js/landscape.js?v=clearwater1"></script><script src="wish-water-assets/js/sound.js?v=20261016v6"></script><script src="wish-water-assets/js/locales-extra.js?v=20261016v6"></script>
 <script src="wish-water-assets/js/daily-questions.js?v=20261201-weighted"></script>
 <script src="wish-water-assets/js/mutation-counts.js?v=20261201-weighted"></script>
 <script src="wish-water-assets/js/river-ending.js?v=teal2"></script>
-<script src="wish-water-assets/js/app.js?v=20261201-weighted"></script>
+<script src="wish-water-assets/js/app.js?v=deepwater1"></script>
 <script src="js/nationality.js?v=20261108"></script><script>
 (function () {
   "use strict";

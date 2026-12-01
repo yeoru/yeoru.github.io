@@ -1,7 +1,34 @@
 (function(){
  'use strict';
  const $=id=>document.getElementById(id),D=window.WISH_DATA,C=window.WishCore,R=window.WISH_RUNTIME;
+ if(new URLSearchParams(location.search).get('preview')==='1')Object.assign(R,{transport:'local',mode:'demo'});
  const scene=new WishLandscape($('landscape')),sound=new WishStoneSound(),local=R.transport==='local';
+ let splashBuffer=null,splashLoading=false,lastSplash=-Infinity;
+ async function prepareSplash(){
+  if(splashBuffer||splashLoading||!sound.context)return;
+  splashLoading=true;
+  try{
+   const r=await fetch('wish-water-assets/assets/audio/water-splash.wav');
+   if(r.ok)splashBuffer=await sound.context.decodeAudioData(await r.arrayBuffer());
+  }catch{}finally{splashLoading=false;}
+ }
+ function wakeRiverSound(){if(scene.overflow&&sound.enabled){sound.unlock();void prepareSplash();}}
+ scene.canvas.addEventListener('pointerdown',wakeRiverSound);
+ scene.canvas.addEventListener('keydown',wakeRiverSound);
+ scene.onSplash=force=>{
+  const ctx=sound.context;
+  if(!ctx||ctx.state!=='running'||!sound.enabled||!splashBuffer||document.hidden)return;
+  if(ctx.currentTime-lastSplash<(force>1?.19:.7))return;
+  lastSplash=ctx.currentTime;
+  const offset=[.62,2.47,6.00][Math.floor(Math.random()*3)],volume=Math.min(.92,force*.66);
+  const source=ctx.createBufferSource(),gain=ctx.createGain();
+  source.buffer=splashBuffer;source.connect(gain);gain.connect(ctx.destination);
+  const now=ctx.currentTime;gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(volume,now+.015);
+  gain.gain.setValueAtTime(volume,now+.65);gain.gain.linearRampToValueAtTime(0,now+1.24);
+  sound.sources.add(source);source.onended=()=>{sound.sources.delete(source);source.disconnect();gain.disconnect();};
+  source.start(now,offset,1.25);
+  scene.canvas.dispatchEvent(new CustomEvent('water:splash',{detail:{offset,volume}}));
+ };
  const music=new WishBackgroundMusic(sound,R.musicUrl,updateMusicButton);
  const MUSIC={ko:['♫ 음악 켜기','♫ 음악 끄기','음악을 불러오지 못했어요. 다시 눌러주세요.'],en:['♫ Music on','♫ Music off','Music could not load. Tap to retry.'],de:['♫ Musik an','♫ Musik aus','Musik nicht geladen. Erneut versuchen.'],ja:['♫ 音楽オン','♫ 音楽オフ','音楽を読み込めません。もう一度押してください。'],fr:['♫ Musique on','♫ Musique off','Musique indisponible. Réessaie.']};
  const ABOUT_COPY={"ko": ["물 속 다양한 이야기가 필요해.", "우리는 현재 어떻게 변이하고 있을까?", "우리의 진솔한 생각을 입력해야 해. 입력 없이 1분이 지나면 작성한 글을 보내고, 빈칸이면 건너뛰어. 더 생각하고 싶으면 일시정지를 눌러줘. 실시간 ai로 당신과 대화하고 질문을 할거야.", "이름·연락처는 적지 말아줘. 건너뛰거나 언제든 창을 닫아 중단할 수 있어.\n\n선택한 문화적 배경·답변·응답 시간·AI 해석은 양영주의 문화·욕망 연구를 위해 저장할 예정이야. 아주 소중한 인류의 보석으로 간직할거야.\n\n문의: transaction.artlab@gmail.com"], "en": ["The water needs many different stories.", "How are we mutating now?", "Share your honest thoughts. After one minute without typing, your draft is sent; an empty answer is skipped. Pause if you need more time to think. AI will talk with you and ask questions in real time.", "Please do not enter names or contact details. You can skip or close the window at any time.\n\nYour selected cultural context, answers, response timing and AI interpretations will be stored for Yang Yeongju’s research on culture and desire. They will be treasured as precious gems of humanity.\n\nContact: transaction.artlab@gmail.com"], "de": ["Das Wasser braucht vielfältige Geschichten.", "Wie verändern wir uns gerade?", "Teile deine ehrlichen Gedanken. Nach einer Minute ohne Eingabe wird dein Text gesendet; eine leere Antwort wird übersprungen. Pausiere, wenn du mehr Zeit zum Nachdenken brauchst. Eine KI spricht in Echtzeit mit dir und stellt Fragen.", "Bitte gib keine Namen oder Kontaktdaten ein. Du kannst Fragen überspringen oder jederzeit das Fenster schließen.\n\nDein gewählter kultureller Bezug, Antworten, Antwortzeiten und KI-Deutungen werden für Yang Yeongjus Forschung zu Kultur und Wünschen gespeichert. Sie werden als kostbare Schätze der Menschheit bewahrt.\n\nKontakt: transaction.artlab@gmail.com"], "ja": ["水の中には、さまざまな物語が必要なんだ。", "私たちは今、どう変わっているのだろう？", "素直な思いを入力してね。1分間入力がなければ文章を送り、空欄なら次へ進む。もっと考えたいときは一時停止してね。リアルタイムのAIがあなたと対話し、質問するよ。", "名前や連絡先は書かないでね。質問を飛ばしたり、いつでも画面を閉じて中断したりできるよ。\n\n選んだ文化的背景、回答、回答時間、AIの解釈は、Yang Yeongjuの文化と欲望の研究のために保存する予定だよ。人類のかけがえのない宝石として、大切にしていくよ。\n\nお問い合わせ: transaction.artlab@gmail.com"], "fr": ["L’eau a besoin de récits variés.", "Comment sommes-nous en train de muter ?", "Partage tes pensées sincères. Après une minute sans saisie, ton texte est envoyé ; une réponse vide est passée. Fais une pause si tu as besoin de réfléchir davantage. Une IA dialoguera avec toi et te posera des questions en temps réel.", "Merci de ne pas écrire de noms ni de coordonnées. Tu peux passer une question ou fermer la fenêtre à tout moment.\n\nLe contexte culturel choisi, les réponses, les temps de réponse et les interprétations de l’IA seront conservés pour la recherche de Yang Yeongju sur la culture et le désir. Ils seront gardés comme de précieux joyaux de l’humanité.\n\nContact : transaction.artlab@gmail.com"]};
@@ -31,7 +58,7 @@
  function updateSelectedCountry(){const code=$('country').value;setText('selectedCountry',code?countryName(code):'');const flag=D.flags?.[code];$('selectedFlag').hidden=!flag;if(flag)$('selectedFlag').src=flag.src;}
  function renderFlags(){
   const query=$('flagSearch').value.trim().toLocaleLowerCase(lang),items=Object.keys(D.flags||{}).filter(code=>[countryName(code),code,D.flags[code].name_ko,D.flags[code].name_en].some(v=>v?.toLocaleLowerCase(lang).includes(query))).sort((a,b)=>countryName(a).localeCompare(countryName(b),lang));
-  const buttons=items.map(code=>{const button=document.createElement('button');button.type='button';button.className='flag-card';button.setAttribute('aria-label',countryName(code));button.title=countryName(code);button.setAttribute('data-country',code);const img=document.createElement('img');img.src=D.flags[code].src;img.alt='';img.loading='eager';const label=document.createElement('span');label.textContent=countryName(code);button.append(img,label);button.addEventListener('click',()=>chooseCountry(code));return button;});
+  const buttons=items.map(code=>{const button=document.createElement('button');button.type='button';button.className='flag-card';button.setAttribute('aria-label',countryName(code));button.title=countryName(code);button.setAttribute('data-country',code);const img=document.createElement('img');img.src=D.flags[code].src;img.alt='';img.loading='lazy';img.decoding='async';const label=document.createElement('span');label.textContent=countryName(code);button.append(img,label);button.addEventListener('click',()=>chooseCountry(code));return button;});
   $('flagGrid').replaceChildren(...buttons);$('flagEmpty').hidden=items.length>0;
  }
 
@@ -74,31 +101,42 @@
  function clearMeta(){try{sessionStorage.removeItem('wish-water-session');}catch{}}
  const connecting={ko:'서버에 연결하고 있어요…',en:'Connecting…',de:'Verbindung wird hergestellt…',ja:'接続しています…',fr:'Connexion en cours…'};
  let configReady=local, starting=false, booting=false;
- async function api(path,body){
+ async function api(path,body,timeout=65000){
   const headers={};
   if(body)headers['Content-Type']='application/json';
   if(auth&&path!=='/config'){headers['X-Session-Id']=auth.session_id;headers['X-Session-Token']=auth.session_token;}
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),65000);
+  const timer=setTimeout(()=>controller.abort(),timeout);
   try{
-   const response=await fetch(R.apiBase+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
+   const response=await fetch(R.apiBase+path,{priority:'high',method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
    if(!response.ok){const err=new Error('connection_failed');err.status=response.status;throw err;}
    return await response.json();
   }finally{clearTimeout(timer);}
  }
+ function offerPreview(error){
+  const link=$('offlinePreview');link.hidden=false;link.href='?preview=1';
+  link.textContent=({ko:'저장 없이 체험하기',en:'Try without saving',de:'Ohne Speichern ausprobieren',fr:'Essayer sans enregistrer',ja:'保存せずに体験'})[lang];
+  if(error.status)link.title='HTTP '+error.status;
+ }
  async function connect(){
   if(booting)return;
-  booting=true;ready();$('connectAgain').hidden=true;setText('startError','');
+  booting=true;$('offlinePreview').hidden=true;ready();$('connectAgain').hidden=true;setText('startError','');
   setText('connectionStatus',connecting[lang]);
   try{
-   const config=await api('/config');
+   let config;
+   try{config=await api('/config',null,12000);}
+   catch(error){
+    if(error.status && error.status<500)throw error;
+    setText('connectionStatus',({ko:'서버 응답을 기다리고 있어요. 다시 연결 중…',en:'Still waiting. Reconnecting…',de:'Erneuter Verbindungsversuch…',fr:'Nouvelle tentative de connexion…',ja:'サーバーに再接続中…'})[lang]);
+    offerPreview(error);config=await api('/config',null,55000);
+   }
    if(!['live','demo'].includes(config.mode))throw new Error('invalid_config');
    Object.assign(R,{mode:config.mode,contact:config.contact,retentionDays:config.retentionDays});
    applyLanguage();
    await restore();
-   configReady=true;
-  }catch{
-   configReady=false;
+   configReady=true;$('offlinePreview').hidden=true;
+  }catch(error){
+   configReady=false;offerPreview(error);
    setText('startError',T().startError);setText('connectAgain',T().retryButton);$('connectAgain').hidden=false;
   }finally{booting=false;setText('connectionStatus','');ready();}
  }
@@ -142,7 +180,7 @@
    if(local){s={question_set:"daily-v1",revision:0,next_index:0,question:daily[0][lang],accepted_count:0,cumulative:null,leader:null,image:null,completed:false,final_empty:false,locale:lang,country:$('country').value};}
    else {const response=await api('/session',{country:$('country').value,locale:lang,consent:true,protocol:'daily-v1'});auth={session_id:response.session_id,session_token:response.session_token};s=response;}
    $('language').disabled=true;ask();
-  }catch{setText('startError',T().startError);}
+  }catch(error){setText('startError',T().startError);offerPreview(error);}
   finally{starting=false;setText('connectionStatus','');ready();}
  }
  function localTurn(req){
@@ -172,7 +210,7 @@
    }
    if(result.completed)scene.words=[];
    const removed=result.stone_removed??(result.accepted&&oldKind==='main');
-   s=result;if(removed&&s.accepted_count>before&&scene.remove(before)){sound.play();setText('sceneState',s.accepted_count<=5?'':s.accepted_count<8?T().trickle:T().growing);}else if(result.stone_sound==='tap'){sound.play(.5);}pending=null;setText('reply',result.reply);renderState();
+   s=result;if(result.accepted&&!result.completed)void warmLeader(result.leader);if(removed&&s.accepted_count>before&&scene.remove(before)){sound.play();setText('sceneState',s.accepted_count<=5?'':s.accepted_count<8?T().trickle:T().growing);}else if(result.stone_sound==='tap'){sound.play(.5);}pending=null;setText('reply',result.reply);renderState();
    if(result.completed||result.final_empty)finish();else{ask();if(result.analysis_status==='error'){$('answer').value=submittedText;setText('charCount',`${submittedText.length} / 3000`);pause('paused');setText('statusMessage',T().savedError);}}
    saveMeta();
   }catch{
@@ -196,6 +234,31 @@
   ja:['叶いますように。','16の欲望の割合'],
   fr:['Il se réalisera.','Tes seize désirs']
  };
+ let catalogPromise, warming=false;
+ const warm=new Map();
+ async function list(url){try{const r=await fetch(url,{priority:'low',signal:AbortSignal.timeout(6000)});if(r.ok)return await r.json();}catch{}return null;}
+ function catalogs(){
+  if(!catalogPromise)catalogPromise=Promise.all([list('wish-water-assets/mutation-files.json'),local?null:list(R.apiBase+'/images')]);
+  return catalogPromise;
+ }
+ function candidatesFor(id,files,server){
+   const prefix='/wish-water-assets/assets/mutations/'+id+'/';
+   const published=Array.isArray(files)?files.filter(x=>typeof x==='string'&&x.startsWith(prefix)&&/\.(png|jpe?g|webp)$/i.test(x)):[];
+   const remote=server?.[id]||[];
+   return published.length?published.map(src=>({src})):remote.length?remote.map(path=>({src:new URL('/'+path.split('/').map(encodeURIComponent).join('/'),new URL(R.apiBase,location.href)).href})):
+    (D.assets[id]||[]).map(path=>resolveArtwork(path,id));
+ }
+ async function warmLeader(id){
+  if(!id||warming||warm.has(id)||warm.size>=4||navigator.connection?.saveData)return;
+  warming=true;
+  try{
+   const lists=await catalogs();if(phase==='ending')return;
+   const items=candidatesFor(id,...lists);if(!items.length)return;
+   const item=items[Math.floor(Math.random()*items.length)];
+   const promise=WishEnding.texture(item).catch(()=>null);
+   warm.set(id,{src:item.src,promise});if(!await promise)warm.delete(id);
+  }finally{warming=false;}
+ }
  let portraitVersion=0;
  async function showPortrait(complete){
   const revision=++portraitVersion;
@@ -222,9 +285,9 @@
    stage.append(hint);stage.classList.add('cue-active');
    await new Promise(r=>setTimeout(r,1000));hint.remove();stage.classList.remove('cue-active');
   };
+  void prepareSplash();
   const intro=reveal();
-  async function json(url){try{const r=await fetch(url,{signal:AbortSignal.timeout(4500)});if(r.ok)return await r.json();}catch{}return null;}
-  const [files,server]=await Promise.all([json('wish-water-assets/mutation-files.json'),local?null:json(R.apiBase+'/images')]);
+  const [files,server]=await catalogs();
   const pools=new Map(), remaining=[];
   function shuffle(items){for(let i=items.length-1;i>0;i--){const n=Math.floor(Math.random()*(i+1));[items[i],items[n]]=[items[n],items[i]];}return items;}
   async function loadOne(group){
@@ -235,13 +298,10 @@
   }
   await Promise.all(D.taxonomy.map(async ({id})=>{
    const weight=Number(s.cumulative?.[id]);if(!(weight>0))return;
-   const prefix='/wish-water-assets/assets/mutations/'+id+'/';
-   const published=Array.isArray(files)?files.filter(x=>typeof x==='string'&&x.startsWith(prefix)&&/\.(png|jpe?g|webp)$/i.test(x)):[];
-   const remote=server?.[id]||[];
-   const candidates=published.length?published.map(src=>({src})):remote.length?remote.map(path=>({src:new URL('/'+path.split('/').map(encodeURIComponent).join('/'),new URL(R.apiBase,location.href)).href})):
-    (D.assets[id]||[]).map(path=>resolveArtwork(path,id));
-   const group={id,weight,urls:shuffle(candidates),sprites:[]};
-   const picture=await loadOne(group);
+   const urls=shuffle(candidatesFor(id,files,server));
+   const cached=warm.get(id);
+   const group={id,weight,urls:urls.filter(item=>item.src!==cached?.src),sprites:[]};
+   const picture=(cached&&await cached.promise)||await loadOne(group);
    if(picture){group.first=picture;pools.set(id,group);remaining.push(group);}
   }));
   await intro;
@@ -259,11 +319,15 @@
   for(let i=0;i<spare;i++)remaining[i].count++;
   const deck=shuffle(remaining.flatMap(g=>Array(g.count).fill(g)));
   cloud.bodies.forEach((body,i)=>{body.group=deck[i];body.pick=Math.random();});
-  await Promise.all(remaining.map(async g=>{
-   while(g.urls.length&&revision===portraitVersion){
-    const image=await loadOne(g);if(image){scene.addVariant(image);g.sprites.push(cloud.sprites.at(-1));}
+  const pendingGroups=remaining.filter(g=>g.urls.length);
+  async function nextVariant(){
+   while(pendingGroups.length&&revision===portraitVersion){
+    const g=pendingGroups.shift(),image=await loadOne(g);
+    if(image){scene.addVariant(image);g.sprites.push(cloud.sprites.at(-1));}
+    if(g.urls.length)pendingGroups.push(g);
    }
-  }));
+  }
+  await Promise.all([nextVariant(),nextVariant()]);
  }
  function finish(){
   phase='ending';$('talk').hidden=true;$('ending').hidden=false;enableForm(false);
