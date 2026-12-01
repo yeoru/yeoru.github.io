@@ -105,6 +105,24 @@
     this.rect(px,py,j%5===0?3:1+j%2,j%5===0?2:1,this.stage>.5?['#e2c3df','#b8dcdb','#ebd5ac','#b9dfbc'][j%4]:'#c2dba2',clamp(1-age/1.15)*.85);
    }
   }
+  drawMoon(time){
+   const g=this.ctx;
+   const light=this.releaseAt===null?0:this.reduced?1:smooth((time-this.releaseAt)/3000);
+   g.save();g.translate(360,68);
+   if(light>0){
+    const halo=g.createRadialGradient(0,0,27,0,0,51);
+    halo.addColorStop(0,'rgba(240,223,154,'+(.095*light)+')');halo.addColorStop(1,'rgba(240,223,154,0)');
+    g.fillStyle=halo;g.fillRect(-51,-51,102,102);
+   }
+   g.beginPath();g.arc(0,0,29,0,Math.PI*2);
+   g.fillStyle='rgba(192,181,130,'+(.045+.13*light)+')';g.fill();
+   g.strokeStyle='rgba(234,219,157,'+(.36+.28*light)+')';g.lineWidth=.9;g.stroke();
+   g.strokeStyle='rgba(214,199,146,'+(.22+.14*light)+')';g.lineWidth=.7;
+   for(const [x,y,r] of [[-10,-8,6],[7,-16,3],[-15,7,3.3],[9,8,5.6],[15,-2,2],[-4,17,2.8]]){
+    g.beginPath();g.ellipse(x,y,r,r*.76,-.45,.15,5.6);g.stroke();
+   }
+   g.restore();
+  }
   setQuestions(mainCount,followups){
    // Server counters describe the question on screen, including restored follow-ups.
    const count=mainCount+followups;
@@ -143,15 +161,28 @@
    const cloud=this.overflow;
    const age=cloud?(time-cloud.started)/1000:0;
    if(cloud&&(age>5||this.reduced))return;
+   // The gap widens continuously while each visible stone lifts.
+   let opening=0;
+   for(const start of this.removed.values())opening+=this.reduced?1:smooth((time-start)/1400);
+   if(this.releaseAt!==null){
+    if(this.releaseAt<0)opening=9;
+    else for(const stone of this.releasePlan)opening+=this.reduced?1:smooth((time-this.releaseAt-stone.delay)/1400);
+   }
    const g=this.ctx;
    for(const [i,body] of this.spheres.entries()){
     const {phase,r}=body;
-    if(!this.reduced){
-     body.x+=dt*(q>.10?17+q*35:6)*body.speed;
-     const limit=q>.10?720+r:315+r;
-     if(body.x>limit)body.x=-r;
+    const canPass=opening>=r-16;
+    const stop=309-r-(i%4)*14;
+    if(this.reduced){
+     body.x=canPass?430+(i*83)%243:52+(i*87)%234;
+    }else{
+     body.x+=dt*(11+q*21)*body.speed;
+     if(!canPass)body.x=Math.min(body.x,stop);
+     if(body.x>720+r)body.x=-r;
     }
-    const x=body.x, y=this.surface(x,q,t)-r*.62+3*Math.sin(t*1.1+phase);
+    const sway=t*(.7+.28*body.speed)+phase;
+    const x=body.x+3.4*Math.sin(sway*.73);
+    const y=this.surface(x,q,t)-r*.62+3.2*Math.sin(sway);
     const birth=this.reduced?1:smooth((time-body.born)/570);
     const morph=cloud?smooth((age-.05*(i%7))/2.05):0;
     // Each mesh and its emerging image occupy the same moving water position.
@@ -273,12 +304,14 @@
    const g=this.ctx;
    g.save();g.translate(p.x,p.y);g.scale(p.facing,1);
    if(digging)g.globalAlpha=.57;
-   const beat=Math.sin(t*4)*1.8;
+   p.stroke=(p.stroke||0)+(this.reduced?0:dt*(2.5+10*p.drive));
+   const waist=Math.sin(p.stroke)*(1+2.8*p.drive);
+   const beat=Math.sin(p.stroke-.95)*(1.8+7*p.drive);
    g.fillStyle='rgba(3,13,14,.83)';g.beginPath();
-   g.moveTo(20,0);g.bezierCurveTo(14,-7,3,-8,-7,-4);
-   g.quadraticCurveTo(-16,-2,-23,-6+beat);g.quadraticCurveTo(-20,0,-25,6+beat);
-   g.quadraticCurveTo(-17,4,-9,3);g.bezierCurveTo(0,8,14,5,20,0);g.fill();
-   g.strokeStyle='rgba(156,195,174,.35)';g.lineWidth=.8;g.beginPath();g.moveTo(-5,-4);g.quadraticCurveTo(6,-7,13,-3);g.stroke();g.restore();
+   g.moveTo(20,0);g.bezierCurveTo(14,-7,3,-8,-7,-4+waist);
+   g.quadraticCurveTo(-16,-2+waist,-23,-6+beat);g.quadraticCurveTo(-20,beat*.7,-25,6+beat);
+   g.quadraticCurveTo(-17,4+beat*.5,-9,3+waist);g.bezierCurveTo(0,8,14,5,20,0);g.fill();
+   g.strokeStyle='rgba(156,195,174,.35)';g.lineWidth=.8;g.beginPath();g.moveTo(-5,-4+waist);g.quadraticCurveTo(6,-7,13,-3);g.stroke();g.restore();
   }
   drawSoil(dt){
    const g=this.ctx,cloud=this.overflow;g.save();
@@ -295,21 +328,16 @@
    this.moveShadow(q,t,dt);
    const bins=new Map();
    for(const b of cloud.bodies){
-    const fallTime=.84, cycle=fallTime+(780-48)/b.speed;
+    const margin=b.size+10,cycle=(720+2*margin)/b.speed;
     const elapsed=this.reduced?b.offset/b.speed:age-b.slot*.055;
     if(elapsed<0)continue;
     const lap=Math.floor(elapsed/cycle),clock=elapsed%cycle;
-    const entry=30+20*Math.sin(b.phase);
-    const falling=!this.reduced && clock<fallTime;
-    const x=falling?entry+18*clock:entry+18*fallTime+Math.max(0,clock-fallTime)*b.speed;
-    const water=this.surface(x,q,t);
-    
-    const depth=Math.max(0,this.bottom(x,q,t)-water);
-    const immersion=Math.max(0,depth-b.size*.52)*(.06+.79*(b.row+.45+.4*Math.sin(b.phase))/7);
-    const afloat=water+immersion*smooth((clock-fallTime)/1.8);
-    const anchorY=falling?mix(-25,water,(clock/fallTime)**2):afloat+1.8*Math.sin(b.phase+age*1.5);
-    if(b.lap!==lap){b.dx=b.dy=b.vx=b.vy=0;b.lap=lap;b.wet=false;b.pick=Math.random();}
-    if(!falling&&!b.wet){b.wet=true;if(!this.reduced){b.vy=90;this.splash(x,water,b.speed,.85);}}
+    const sway=b.phase+t*(.58+.009*b.speed);
+    const x=-margin+clock*b.speed+2.3*Math.sin(sway*.72);
+    const water=this.surface(x,q,t),depth=Math.max(0,this.bottom(x,q,t)-water);
+    const lane=(b.row+.5+.38*Math.sin(sway*.55))/7;
+    const anchorY=water+Math.max(0,depth-b.size*.52)*(.06+.79*lane)+2.1*Math.sin(sway);
+    if(b.lap!==lap){b.dx=b.dy=b.vx=b.vy=0;b.lap=lap;b.pick=Math.random();}
     b.enter=1;
     // Each floating body's displaced position survives frames and is pulled back by buoyancy.
     b.vx=(b.vx-b.dx*2.4*dt)*Math.exp(-2.1*dt);b.vy=(b.vy-b.dy*9*dt)*Math.exp(-2.05*dt);
@@ -345,12 +373,12 @@
     const pool=b.group?.sprites||cloud.sprites;const sprite=pool[Math.floor((b.pick||0)*pool.length)];
     const size=b.size/Math.max(sprite.width,sprite.height),w=sprite.width*size,h=sprite.height*size;
     g.save();g.imageSmoothingEnabled=true;g.translate(b.x,b.y);
-    g.rotate(b.tilt+age*b.spin+b.twist);g.globalAlpha=b.enter*(1-b.row*.037);
+    g.rotate(b.tilt+age*b.spin*.48+.13*Math.sin(sway)+b.twist);g.globalAlpha=b.enter*(1-b.row*.037);
     g.drawImage(sprite,-w/2,-h/2,w,h);g.restore();
-    if(!falling && b.y+b.size*.7>water){
+    if(b.y+b.size*.7>water){
      // Tint only the submerged portion of the texture, preserving transparent margins.
      g.save();g.beginPath();g.rect(b.x-b.size,water,b.size*2,Math.max(0,this.bottom(b.x,q,t)-water));g.clip();
-     g.translate(b.x,b.y);g.rotate(b.tilt+age*b.spin+b.twist);
+     g.translate(b.x,b.y);g.rotate(b.tilt+age*b.spin*.48+.13*Math.sin(sway)+b.twist);
      g.globalAlpha=WATER_OPACITY;g.drawImage(sprite.underwater,-w/2,-h/2,w,h);g.restore();
     }
    }
@@ -394,6 +422,7 @@
    const dt=this.lastTime===null?0:clamp((time-this.lastTime)/1000,0,.1);this.lastTime=time;const target=this.targetFlow(time);this.flow=this.reduced?target:mix(this.flow,target,1-Math.exp(-dt*3));
    const q=this.flow,t=this.reduced?0:time/1000;this.waterTravel+=dt*(4+q*25);const g=this.ctx;g.fillStyle='#060807';g.fillRect(0,0,720,HEIGHT);
    for(const s of this.stars){const a=.13+.5*(.5+.5*Math.sin(t*.7+s.p));this.rect(s.x,s.y,s.s,s.s,'#e0ece0',a);if(s.s===2){this.rect(s.x-2,s.y,5,1,'#d2efa2',a*.45);this.rect(s.x,s.y-2,1,5,'#d2efa2',a*.45);}}
+   this.drawMoon(time);
    for(let x=0;x<720;x+=5){const y=this.bed(x);this.rect(x,y,5,HEIGHT-y,'#332f26');if(x>this.wetFront)this.rect(x,y,5,1,'#1e2c1b');}
    for(const p of this.pebbles)this.rect(p.x,p.y,p.s+1,p.s,p.c>.78?'#48543b':'#25331f',.65);
    this.drawWater(q,t,time);this.drawSpheres(q,t,time,dt);if(this.overflow)this.drawOverflow(q,time,dt);this.drawWords(q,t,dt);for(let i=8;i>=0;i--)this.rock(this.rocks[i],i,time);
