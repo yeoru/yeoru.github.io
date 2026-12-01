@@ -40,15 +40,23 @@
  let auth=null,history=[],records=[],counters={},flashUsed=false,answers=[],wishText='';
  const T=()=>I[lang],uuid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(16)+'-'+Math.random().toString(16).slice(2);
  function setText(id,value){const el=$(id),text=String(value??'');if(el.textContent!==text)el.textContent=text;}
- function updateMusicButton(){const b=$('musicButton'),t=MUSIC[lang];b.textContent=t[music.playing?1:0];b.setAttribute('aria-pressed',String(music.playing));b.title=music.error?t[2]:'';}
+ function updateMusicButton(){const b=$('musicButton'),t=MUSIC[lang];b.textContent=music.playing?'♫':'♫̸';b.setAttribute('aria-label',t[music.playing?1:0]);b.setAttribute('aria-pressed',String(music.playing));b.title=music.error?t[2]:t[music.playing?1:0];}
  function countryName(code){if(code==='ZZ')return T().otherCountry;if(lang==='ko'&&D.flags?.[code]?.name_ko)return D.flags[code].name_ko;try{return new Intl.DisplayNames([lang],{type:'region'}).of(code);}catch{return code;}}
  function applyLanguage(){
-  lang=$('language').value;document.documentElement.lang=lang;const t=T(),old=$('country').value;
+  lang=$('language').value;
+  const names={ko:['메뉴','언어','색깔찾기'],en:['Menu','Language','Find a color'],de:['Menü','Sprache','Farbe finden'],fr:['Menu','Langue','Trouver une couleur'],ja:['メニュー','言語','色を探す']}[lang];
+  document.querySelector('#waterMenu summary').setAttribute('aria-label',names[0]);
+  const privacyNames={ko:'참여·저장 안내',en:'Participation and storage',de:'Teilnahme und Speicherung',fr:'Participation et conservation',ja:'参加・保存について'};
+  const privacySummary=document.querySelector('.privacy-details summary');
+  privacySummary.firstChild.textContent=privacyNames[lang]+' ';privacySummary.setAttribute('aria-label',privacyNames[lang]);
+  $('langIcons').setAttribute('aria-label',names[1]);document.querySelector('.menu-color').textContent=names[2];
+  for(const b of $('langIcons').children)b.setAttribute('aria-pressed',String(b.dataset.locale===lang));
+  document.documentElement.lang=lang;const t=T(),old=$('country').value;
   const f=FLAG_COPY[lang];$('flagTitle').innerHTML=f.title;setText('flagHint',f.hint);$('flagSearch').placeholder=f.search;setText('flagSearchLabel',f.search);setText('changeCountry',f.change);setText('flagEmpty',f.empty);setText('otherCountryButton',t.otherCountry);renderFlags();updateSelectedCountry();
   for(const id of ['countryLabel','countryHint','howTime','howPause','howSkip'])setText(id,t[id]);
   $('introTitle').innerHTML=t.introTitle;$('introDescription').innerHTML=t.introDescription;
   setText('aboutButton',t.about);setText('modeBadge',R.mode==='live'?t.liveBadge:local?t.badge:t.serverBadge);
-  setText('sceneState',t.waiting);setText('specimenCaption',t.specimen);setText('startButton',t.start);
+  setText('sceneState','');setText('specimenCaption',t.specimen);setText('startButton',t.start);
   setText('consentLabel',R.mode==='live'?t.consentLabel:t.demoConsent);
   let privacy=local?t.demoPrivacy:R.mode==='demo'?t.serverPrivacy:t.livePrivacy;
   if(!local)privacy+=` ${t.retention}: ${R.retentionDays} ${t.days}.`;
@@ -162,9 +170,9 @@
     const type=C.leader(result.instantaneous,result.leader);
     if(result.instantaneous[type]>0)scene.addInterjection(interjection[type]);
    }
-   if(result.completed && interjection[result.leader])scene.addInterjection(interjection[result.leader]);
+   if(result.completed)scene.words=[];
    const removed=result.stone_removed??(result.accepted&&oldKind==='main');
-   s=result;if(removed&&s.accepted_count>before&&scene.remove(before)){sound.play();setText('sceneState',s.accepted_count<=5?T().waiting:s.accepted_count<8?T().trickle:T().growing);}else if(result.stone_sound==='tap'){sound.play(.5);}pending=null;setText('reply',result.reply);renderState();
+   s=result;if(removed&&s.accepted_count>before&&scene.remove(before)){sound.play();setText('sceneState',s.accepted_count<=5?'':s.accepted_count<8?T().trickle:T().growing);}else if(result.stone_sound==='tap'){sound.play(.5);}pending=null;setText('reply',result.reply);renderState();
    if(result.completed||result.final_empty)finish();else{ask();if(result.analysis_status==='error'){$('answer').value=submittedText;setText('charCount',`${submittedText.length} / 3000`);pause('paused');setText('statusMessage',T().savedError);}}
    saveMeta();
   }catch{
@@ -229,7 +237,7 @@
  }
  function finish(){
   phase='ending';$('talk').hidden=true;$('ending').hidden=false;enableForm(false);
-  const complete=s.completed;
+  const complete=s.completed;document.querySelector('.specimen-label').hidden=!!complete;
   $('endTitle').hidden=complete;
   if(!complete)$('endTitle').innerHTML=T().emptyTitle;
   $('riverFoot').hidden=!complete;
@@ -271,6 +279,11 @@
   requestAnimationFrame(clock);
  }
  // UI bindings keep untrusted participant/model text out of innerHTML.
+ const menu=$('waterMenu');
+ document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))menu.open=false;});
+ menu.addEventListener('keydown',e=>{if(e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus();}});
+ for(const b of $('langIcons').children)b.onclick=()=>{if($('language').disabled)return;$('language').value=b.dataset.locale;applyLanguage();menu.open=false;};
+ new MutationObserver(()=>{for(const b of $('langIcons').children)b.disabled=$('language').disabled;}).observe($('language'),{attributes:true,attributeFilter:['disabled']});
  $('language').addEventListener('change',applyLanguage);
  $('flagSearch').addEventListener('input',renderFlags);$('changeCountry').addEventListener('click',showCountryGate);$('otherCountryButton').addEventListener('click',()=>chooseCountry('ZZ'));
  function ready(){$('consent').disabled=!configReady;$('startButton').disabled=!(configReady&&!starting&&$('country').value&&$('consent').checked);}

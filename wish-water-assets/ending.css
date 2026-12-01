@@ -51,3 +51,17 @@ main {--river-width:1100px;--river-gutter:clamp(14px,3.2vw,42px);}
  #landscapeSection .scene-coordinate {display:none;}
  #ending .wish-echo {margin-top:20px;}
 }
+
+#waterMenu {position:fixed;z-index:20;inset:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) auto auto;color:#d7e8ce;}
+#waterMenu summary {list-style:none;cursor:pointer;width:42px;height:42px;display:grid;place-items:center;margin-left:auto;background:#0b120ee8;border-radius:8px;font:22px sans-serif;}
+#waterMenu summary::-webkit-details-marker{display:none}
+.menu-panel {width:min(250px,85vw);padding:16px;background:#101711;border:1px solid #435043;border-radius:8px;box-sizing:border-box;display:grid;gap:14px;}
+.menu-brand {color:inherit;text-decoration:none}.menu-brand small,#waterMenu #modeBadge {display:block;font-size:11px;color:#a4b99d;}
+#langIcons,.menu-actions{display:flex;gap:3px}.menu-panel button{flex:1;cursor:pointer;background:transparent;color:#d6e0d1;min-height:40px;border:1px solid #3c4e40;border-radius:4px;}
+#langIcons button[aria-pressed=true]{background:#40583d;color:white}.menu-color{justify-self:end;font-size:12px;color:#a8baa5;}
+#landscapeSection .specimen-label[hidden]{display:none!important}
+#countryGate,#landscapeSection{margin-top:50px;}
+
+#musicButton {position:relative;font-size:0;}
+#musicButton::before {content:'♫';font:22px/1 sans-serif;}
+#musicButton[aria-pressed=false]::after {content:'';position:absolute;width:23px;height:2px;background:currentColor;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-50deg);box-shadow:0 1px #101711;}

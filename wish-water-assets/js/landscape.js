@@ -73,16 +73,16 @@
     g.strokeStyle=i%4===0?'rgba(205,237,224,.24)':'rgba(117,180,167,.17)';g.lineWidth=.45+i%3*.25;g.stroke();
    }
    g.restore();g.save();g.lineCap='round';g.lineJoin='round';
-   g.beginPath();for(let x=0;x<=head;x+=1){const y=this.surface(x,q,t);if(x===0)g.moveTo(x,y);else g.lineTo(x,y);}g.strokeStyle='rgba(186,226,213,.16)';g.lineWidth=.5;g.stroke();
    if(q>.003){
     // The moving rocks occlude this mouth until the existing release opens it.
     const sx=342,sy=this.surface(sx,q,t)+1,ex=444,ey=this.surface(ex,q,t)+2;
     const mouth=g.createRadialGradient(sx,sy,0,sx,sy,8);mouth.addColorStop(0,'rgba(1,7,8,.85)');mouth.addColorStop(1,'rgba(4,13,13,0)');g.fillStyle=mouth;g.beginPath();g.ellipse(sx,sy,8,4,0,0,Math.PI*2);g.fill();
-    for(let i=0;i<4;i++){
-     const offset=(i-1.5)*(.25+q*1.3),wobble=Math.sin(t*3+i)*.45;
-     g.beginPath();g.moveTo(sx,sy+offset);g.bezierCurveTo(sx+30,sy+offset+wobble,ex-29,ey-10+offset,ex,ey+offset);
-     g.strokeStyle=['rgba(55,108,103,.18)','rgba(137,194,185,.22)','rgba(228,249,241,.16)','rgba(111,167,162,.12)'][i];g.lineWidth=(.4+q*2.5)*(i===1?1.4:1);g.stroke();
-    }
+    // A filled current follows the bed; its width grows with discharge.
+    g.save();this.waterPath(q,t,head);g.clip();g.beginPath();
+    const ribbon=(x)=>this.surface(x,q,t)+1.5+q*(2+Math.sin(x*.045-t*3));
+    for(let x=sx;x<=ex;x+=2){if(x===sx)g.moveTo(x,ribbon(x));else g.lineTo(x,ribbon(x));}
+    for(let x=ex;x>=sx;x-=2)g.lineTo(x,ribbon(x)+1+q*8);
+    g.closePath();g.fillStyle='rgba(112,174,158,.42)';g.fill();g.restore();
     for(let i=0;i<12;i++){
      const p=(t*(.8+q*.6)+i/12)%1,x=ex+(p-.25)*(7+q*15),y=ey-Math.sin(p*Math.PI)*(1+q*(3+i%4))+p*4;
      g.fillStyle=`rgba(205,238,226,${Math.sin(p*Math.PI)*(.12+q*.25)})`;g.beginPath();g.ellipse(x,y,.35+q*.45,.6+q*.8,-.3,0,Math.PI*2);g.fill();
@@ -196,7 +196,7 @@
      dx:0,dy:0,vx:0,vy:0,twist:0,angular:0,cooldown:0,enter:0});
    }
    const c=this.canvas,clear=()=>{cloud.keys.clear();cloud.pointer=null;cloud.touchId=null;};
-   c.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();cloud.keys.add(e.key);}});
+   c.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();if(e.key==="ArrowUp"&&!e.repeat)this.leap();cloud.keys.add(e.key);}});
    c.addEventListener('keyup',e=>{if(cloud.keys.delete(e.key))e.preventDefault();});
    c.addEventListener('blur',clear);window.addEventListener('blur',clear);
    document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
@@ -205,7 +205,7 @@
     const x=clamp((e.clientX-rect.left)*720/rect.width,10,710);
     const y=(e.clientY-rect.top)*300/rect.height,surface=this.surface(x,this.flow);
     const depth=clamp((y-surface)/Math.max(10,this.bed(x)-surface),0,1);
-    cloud.pointer={x,depth};
+    if(y<surface-12 && !cloud.pointer?.above)this.leap();cloud.pointer={x,depth,above:y<surface-12};
    };
    c.addEventListener('pointerdown',e=>{
     if(cloud.touchId!==null||e.button!==0)return;
@@ -231,6 +231,12 @@
      vy:-(24+Math.random()*52)*force,life:0,size:.65+Math.random()*1.2});
    }
   }
+  leap(){
+   const p=this.overflow.swimmer;
+   if(p.air>0)return;
+   p.air=.01;p.lift=this.reduced?120:315;
+   this.splash(p.x,this.surface(p.x,this.flow),p.vx,1.4);
+  }
   moveShadow(q,t,dt){
    const cloud=this.overflow,p=cloud.swimmer,keys=cloud.keys,goal=cloud.pointer;
    let x=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
@@ -242,6 +248,10 @@
    if(Math.abs(p.vx)>5)p.facing=Math.sign(p.vx);
    const water=this.surface(p.x,q,t),deep=Math.max(6,this.bed(p.x)-water-5);
    p.y=water+3+p.depth*deep;p.drive=clamp((Math.abs(p.vx)+Math.abs(p.vy)*37)/170);
+   if(p.air>0){
+    p.lift-=610*dt;p.air+=p.lift*dt;p.y-=Math.max(0,p.air);p.drive=1;
+    if(p.air<=0){p.air=0;this.splash(p.x,water,p.vx,1.9);}
+   }
    cloud.splashClock=Math.max(0,cloud.splashClock-dt);
    if(p.drive>.2&&cloud.splashClock<=0){
     this.splash(p.x+p.facing*8,water+1,p.vx,.45+.55*p.drive);
@@ -262,13 +272,20 @@
    this.moveShadow(q,t,dt);
    const bins=new Map();
    for(const b of cloud.bodies){
-    const x=((b.offset+Math.max(0,age)*b.speed)%806)-43;
-    const birth=.65*b.row+Math.abs(x-337)/125+(1+Math.sin(b.phase))*.22;
-    b.enter=this.reduced?1:smooth((age-birth)/.8);
-    if(b.enter<=0)continue;
+    const fallTime=.84, cycle=fallTime+(780-48)/b.speed;
+    const elapsed=this.reduced?b.offset/b.speed:age-b.slot*.055;
+    if(elapsed<0)continue;
+    const lap=Math.floor(elapsed/cycle),clock=elapsed%cycle;
+    const entry=30+20*Math.sin(b.phase);
+    const falling=!this.reduced && clock<fallTime;
+    const x=falling?entry+18*clock:entry+18*fallTime+Math.max(0,clock-fallTime)*b.speed;
+    const water=this.surface(x,q,t);
     const mound=.42+.68*Math.exp(-((x-320)**2)/24000);
-    const line=this.surface(x,q,t)-b.row*(8.7+2*Math.sin(b.phase))*mound;
-    const anchorY=line-4+3*Math.sin(b.phase+age*1.5)+(1-b.enter)*11;
+    const afloat=water-b.row*8.7*mound*smooth((clock-fallTime)/1.1);
+    const anchorY=falling?mix(-25,water,(clock/fallTime)**2):afloat-4+3*Math.sin(b.phase+age*1.5);
+    if(b.lap!==lap){b.dx=b.dy=b.vx=b.vy=0;b.lap=lap;b.wet=false;}
+    if(!falling&&!b.wet){b.wet=true;if(!this.reduced){b.vy=90;this.splash(x,water,b.speed,.85);}}
+    b.enter=1;
     // Each floating body's displaced position survives frames and is pulled back by buoyancy.
     b.vx=(b.vx-b.dx*2.4*dt)*Math.exp(-2.1*dt);b.vy=(b.vy-b.dy*9*dt)*Math.exp(-2.05*dt);
     b.dx=clamp(b.dx+b.vx*dt,-115,115);b.dy=clamp(b.dy+b.vy*dt,-78,26);
@@ -278,7 +295,7 @@
      const dx=b.x-p.x,dy=b.y-p.y,distance=Math.hypot(dx,dy);
      const reach=26+b.size*.5+9*p.drive;
      if(distance<reach){
-      const impulse=(1-distance/reach)*115+32;
+      const impulse=((1-distance/reach)*115+32)*(p.air>0?2.2:1);
       b.vx=clamp(b.vx+dx/Math.max(1,distance)*impulse+p.vx*.42,-230,230);
       b.vy=clamp(b.vy-impulse*(.72+p.drive*.5),-225,150);
       b.angular+=clamp((dx+p.vx*.18)*.10,-4.6,4.6);b.cooldown=.36;
