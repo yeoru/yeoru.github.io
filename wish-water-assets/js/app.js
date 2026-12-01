@@ -8,9 +8,9 @@
  const FOLLOWUP={ko:'이 이야기를 조금 더',en:'A little more about this',de:'Ein wenig mehr dazu',ja:'この話をもう少し',fr:'Encore un peu sur ce récit'};
  const AUDIO={ko:{enabled:'돌 소리 켜기',synthetic:'임시 합성 돌 소리',choose:'내 돌 소리 파일 선택',hint:'파일은 이 기기에서만 사용해요. 임의 구간을 0.5초·1초·2초로 재생합니다.',test:'소리 들어보기',loaded:'선택한 녹음 사용 중',error:'이 파일을 읽지 못했어요. WAV 또는 MP3로 다시 골라주세요.'},en:{enabled:'Stone sounds on',synthetic:'Temporary synthesized stone sound',choose:'Choose a stone recording',hint:'The file stays on this device. Random 0.5, 1 or 2 second excerpts will play.',test:'Listen',loaded:'Using your recording',error:'Could not read this file. Please try WAV or MP3.'},de:{enabled:'Steingeräusche einschalten',synthetic:'Vorläufiges synthetisches Steingeräusch',choose:'Steinaufnahme auswählen',hint:'Die Datei bleibt auf diesem Gerät. Zufällige Ausschnitte von 0,5, 1 oder 2 Sekunden werden abgespielt.',test:'Anhören',loaded:'Deine Aufnahme wird verwendet',error:'Datei nicht lesbar. Bitte WAV oder MP3 versuchen.'}};
  const I={
- ko:{about:'작품 안내',badge:'체험 시안 · AI 미연결',serverBadge:'서버 시험 · AI 미연결',liveBadge:'참여형 웹아트',specimen:'아직 이름 없는 물결',scene:'말 한 조각이, 돌 하나를 움직입니다.',introTitle:'너의 이야기로 <em>물길을 열어줘.</em>',introDescription:'우리는 현재 어떻게 변이하고 있을까?',countryLabel:'어느 곳의 이야기를 들려줄래?',countryPlaceholder:'나라 · 문화적 배경 선택',otherCountry:'여러 곳 / 선택하지 않음',countryHint:'국적 대신, 오늘 이야기하고 싶은 곳을 골라도 좋아.',howTime:"입력을 멈춘 뒤 1분",howPause:'잠시 멈춰도 괜찮아',howSkip:'건너뛰면 돌은 그대로',consentLabel:'작품 참여와 답변의 연구용 저장에 동의해요.',demoConsent:'동작 확인을 위한 체험에 참여할게요.',start:'물가에 앉기 ↗',answer:'너의 이야기',placeholder:'여기에 너의 이야기를 남겨줘…',pause:'Ⅱ 잠시 멈춤',resume:'▷ 다시 흐르기',skip:'이 돌은 남겨두기',send:'보내기 ↗',sending:"다음 이야기를 생각하는 중",savedError:'이야기는 저장했어. 욕망 분석은 잠시 쉬어갈게.',paused:'시간을 멈췄어. 천천히 써도 괜찮아.',hidden:'자리를 비운 동안 시간을 멈췄어. 준비되면 다시 시작해줘.',ime:'쓰던 글자를 마무리하면 보내줄게.',retry:'연결이 잠시 끊겼어. 글은 이 탭에 남아 있어. 다시 연결해줘.',retryButton:'다시 연결하기',startError:'아직 연결되지 않았어. 잠시 후 다시 시작해줘.',reply:'네가 들려준 이야기를 물가에 놓아둘게.',missing:'이 돌은 그대로 두고, 다음 이야기로 갈게.',finalTitle:'너의 소원이<br><em>흐르기 시작했어.</em>',finalDescription:'남겨둔 돌들도 함께 떠올라. 네가 보낸 마음은 물결 속에 남아 있어.',emptyTitle:'물은 아직<br><em>기다리고 있어.</em>',emptyDescription:'마지막 소원이 비어 있었어. 준비되면 한 줄을 놓아줘.',wishAgain:'소원을 다시 놓기 ↗',trace:'남겨진 마음의 흔적',disclaimer:'이 비율은 작품 안에서 해석한 욕망의 비중이야. 심리검사나 객관적인 확률은 아니야.',demoDisclaimer:'체험 시안의 단어 규칙으로 만든 임시 비율이야. 실제 AI 분석과 연구 데이터가 아니야.',noEvidence:'지금의 말만으로 이름을 붙이지 않았어.',download:'내 기록 내려받기',restart:'새로운 물길',footer:'각자의 이야기가 만나는 물길.',aboutTitle:'물은 이야기를 기억해.',aboutText:'우리는 현재 어떻게 변이하고 있을까?',technical:"입력할 때마다 1분을 새로 기다려. 입력 없이 1분이 지나면 작성한 글을 보내고, 빈칸이면 건너뛰어. 더 생각하고 싶으면 일시정지를 눌러줘. AI는 제출한 답변만 받아.",demoPrivacy:'이 파일은 시안이야. 답변은 이 탭에서만 처리되고 외부 AI나 연구 서버에 보내지 않아. 새로고침하면 이 체험은 사라져.',serverPrivacy:'시험 데이터로 저장하며 실제 연구 통계에 포함하지 않아. 이름·연락처 등 개인정보는 적지 않아도 돼.',livePrivacy:'선택한 문화적 배경·답변·응답 시간·AI 해석을 양영주의 문화·욕망 연구를 위해 저장해. 답변은 해석을 위해 OpenAI API로 전달돼. 이름·연락처는 적지 말아줘. 건너뛰거나 언제든 창을 닫아 중단할 수 있어.',retention:'보관 기간',days:'일',contact:'문의·삭제 요청',receipt:'참여 기록 번호',remaining:'남은 돌',hint:'Enter 전송 · Shift+Enter 줄바꿈'},
- en:{about:'About',badge:'Preview · no AI',serverBadge:'Server test · no AI',liveBadge:'Participatory artwork',specimen:'An unnamed current',scene:'A fragment of a story moves one stone.',introTitle:'Let your words<br><em>open the water.</em>',introDescription:'How are we mutating now?',countryLabel:'Which place will your story come from?',countryPlaceholder:'Choose a cultural context',otherCountry:'Multiple places / prefer not to say',countryHint:'Choose a place you want to talk about. It does not have to be your nationality.',howTime:"1 minute after your last edit",howPause:'Pause to stay longer',howSkip:'Skip, and a stone stays',consentLabel:'I agree to participate and to have my answers stored for this research.',demoConsent:'I would like to try this interaction preview.',start:'Sit by the water ↗',answer:'Your story',placeholder:'Leave a little of your story here…',pause:'Ⅱ Pause',resume:'▷ Resume',skip:'Leave this stone',send:'Send ↗',sending:"Thinking about your story",savedError:'Your words are saved. The interpretation will rest for now.',paused:'Time is paused. Take your time writing.',hidden:'Time paused while you were away. Resume when you are ready.',ime:'Finish the character you are writing; then it will be sent.',retry:'The connection paused. Your words are still in this tab. Please reconnect.',retryButton:'Reconnect',startError:'We could not connect yet. Please try again.',reply:'I will leave your words beside the water.',missing:'This stone stays. Let us move to the next story.',finalTitle:'Your wish<br><em>is beginning to flow.</em>',finalDescription:'Even the stones left behind rise with it. Your words remain in the current.',emptyTitle:'The water<br><em>is still waiting.</em>',emptyDescription:'The last wish was empty. Leave a line when you are ready.',wishAgain:'Leave your wish ↗',trace:'Traces left in the water',disclaimer:'These are interpretive weights within an artwork, not a psychological test or objective probabilities.',demoDisclaimer:'These temporary weights come from simple preview keyword rules, not AI or research data.',noEvidence:'These words remain unnamed for now.',download:'Download my record',restart:'A new current',footer:'A current where our stories meet.',aboutTitle:'The water remembers stories.',aboutText:'How are we mutating now?',technical:"Each edit restarts a one-minute wait. After one minute without typing, your draft is sent; an empty answer is skipped. Pause for more thinking time. Only submitted answers are sent to AI.",demoPrivacy:'This is a preview. Answers stay in this tab and are not sent to AI or a research server. Reloading clears the experience.',serverPrivacy:'Stored as test data, excluded from live research statistics. Please avoid names, contact details or identifying information.',livePrivacy:'Your selected cultural context, answers, response timing and AI interpretations are stored for Yang Yeongju’s research on culture and desire. Answers are sent to the OpenAI API for interpretation. Please do not enter names or contact details. You may skip or close the window at any time.',retention:'Retention',days:'days',contact:'Questions / deletion requests',receipt:'Participation record',remaining:'Stones remaining',hint:'Enter to send · Shift+Enter for a new line'},
- de:{about:'Über das Werk',badge:'Vorschau · ohne KI',serverBadge:'Servertest · ohne KI',liveBadge:'Partizipative Kunst',specimen:'Eine namenlose Strömung',scene:'Ein Stück deiner Geschichte bewegt einen Stein.',introTitle:'Deine Worte<br><em>öffnen das Wasser.</em>',introDescription:'Wie verändern wir uns gerade?',countryLabel:'Von welchem Ort möchtest du erzählen?',countryPlaceholder:'Kulturellen Bezug wählen',otherCountry:'Mehrere Orte / keine Angabe',countryHint:'Wähle einen Ort, von dem du erzählen möchtest. Es muss nicht deine Nationalität sein.',howTime:"1 Minute nach der letzten Eingabe",howPause:'Zeit zum Pausieren',howSkip:'Überspringen lässt den Stein',consentLabel:'Ich stimme der Teilnahme und der Speicherung meiner Antworten für diese Forschung zu.',demoConsent:'Ich möchte diese Interaktionsvorschau ausprobieren.',start:'Ans Wasser setzen ↗',answer:'Deine Geschichte',placeholder:'Lass hier ein Stück deiner Geschichte zurück…',pause:'Ⅱ Pause',resume:'▷ Weiter',skip:'Diesen Stein lassen',send:'Senden ↗',sending:"Ich denke über deine Geschichte nach",savedError:'Deine Worte sind gespeichert. Die Deutung macht gerade Pause.',paused:'Die Zeit steht still. Schreib in Ruhe.',hidden:'Während deiner Abwesenheit wurde pausiert. Starte wieder, wenn du bereit bist.',ime:'Beende das Zeichen, dann wird dein Text gesendet.',retry:'Die Verbindung wurde unterbrochen. Deine Worte sind noch in diesem Tab. Verbinde dich erneut.',retryButton:'Erneut verbinden',startError:'Die Verbindung fehlt noch. Bitte versuche es erneut.',reply:'Ich lege deine Worte ans Wasser.',missing:'Dieser Stein bleibt. Gehen wir zur nächsten Geschichte.',finalTitle:'Dein Wunsch<br><em>beginnt zu fließen.</em>',finalDescription:'Auch die verbliebenen Steine steigen auf. Deine Worte bleiben in der Strömung.',emptyTitle:'Das Wasser<br><em>wartet noch.</em>',emptyDescription:'Der letzte Wunsch war leer. Lass eine Zeile zurück, wenn du bereit bist.',wishAgain:'Deinen Wunsch ablegen ↗',trace:'Spuren im Wasser',disclaimer:'Die Anteile sind künstlerische Deutungen, kein psychologischer Test und keine objektiven Wahrscheinlichkeiten.',demoDisclaimer:'Diese vorläufigen Anteile stammen aus einfachen Stichwortregeln, nicht aus KI oder Forschungsdaten.',noEvidence:'Diese Worte bleiben vorerst ohne Namen.',download:'Meinen Eintrag herunterladen',restart:'Eine neue Strömung',footer:'Eine Strömung, in der Geschichten einander begegnen.',aboutTitle:'Das Wasser erinnert sich.',aboutText:'Wie verändern wir uns gerade?',technical:"Jede Eingabe startet die Minute neu. Nach einer Minute ohne Eingabe wird dein Text gesendet; leere Antworten werden übersprungen. Pausiere zum Nachdenken. Nur gesendete Antworten gehen an die KI.",demoPrivacy:'Dies ist eine Vorschau. Antworten bleiben in diesem Tab und werden nicht an KI oder einen Forschungsserver gesendet. Neuladen löscht das Erlebnis.',serverPrivacy:'Als Testdaten gespeichert und nicht in die Forschung einbezogen. Bitte keine Namen, Kontaktdaten oder identifizierenden Angaben eingeben.',livePrivacy:'Der gewählte kulturelle Bezug, Antworten, Antwortzeiten und KI-Deutungen werden für Yang Yeongjus Forschung zu Kultur und Wünschen gespeichert. Antworten werden zur Deutung an die OpenAI API gesendet. Bitte keine Namen oder Kontaktdaten eingeben. Du kannst Fragen überspringen oder jederzeit das Fenster schließen.',retention:'Speicherdauer',days:'Tage',contact:'Fragen / Löschanfragen',receipt:'Teilnahmebeleg',remaining:'Verbliebene Steine',hint:'Enter sendet · Shift+Enter für neue Zeile'}
+ ko:{about:'작품 안내',badge:'체험 시안 · AI 미연결',serverBadge:'서버 시험 · AI 미연결',liveBadge:'참여형 웹아트',specimen:'아직 이름 없는 물결',introTitle:'너의 이야기로 <em>물길을 열어줘.</em>',introDescription:'우리는 현재 어떻게 변이하고 있을까?',countryLabel:'어느 곳의 이야기를 들려줄래?',countryPlaceholder:'나라 · 문화적 배경 선택',otherCountry:'여러 곳 / 선택하지 않음',countryHint:'국적 대신, 오늘 이야기하고 싶은 곳을 골라도 좋아.',howTime:"입력을 멈춘 뒤 1분",howPause:'잠시 멈춰도 괜찮아',howSkip:'건너뛰면 돌은 그대로',consentLabel:'작품 참여와 답변의 연구용 저장에 동의해요.',demoConsent:'동작 확인을 위한 체험에 참여할게요.',start:'물가에 앉기 ↗',answer:'너의 이야기',placeholder:'여기에 너의 이야기를 남겨줘…',pause:'Ⅱ 잠시 멈춤',resume:'▷ 다시 흐르기',skip:'이 돌은 남겨두기',send:'보내기 ↗',sending:"다음 이야기를 생각하는 중",savedError:'이야기는 저장했어. 욕망 분석은 잠시 쉬어갈게.',paused:'시간을 멈췄어. 천천히 써도 괜찮아.',hidden:'자리를 비운 동안 시간을 멈췄어. 준비되면 다시 시작해줘.',ime:'쓰던 글자를 마무리하면 보내줄게.',retry:'연결이 잠시 끊겼어. 글은 이 탭에 남아 있어. 다시 연결해줘.',retryButton:'다시 연결하기',startError:'아직 연결되지 않았어. 잠시 후 다시 시작해줘.',reply:'네가 들려준 이야기를 물가에 놓아둘게.',missing:'이 돌은 그대로 두고, 다음 이야기로 갈게.',finalTitle:'너의 소원이<br><em>흐르기 시작했어.</em>',emptyTitle:'물은 아직<br><em>기다리고 있어.</em>',emptyDescription:'마지막 소원이 비어 있었어. 준비되면 한 줄을 놓아줘.',wishAgain:'소원을 다시 놓기 ↗',trace:'남겨진 마음의 흔적',disclaimer:'이 비율은 작품 안에서 해석한 욕망의 비중이야. 심리검사나 객관적인 확률은 아니야.',demoDisclaimer:'체험 시안의 단어 규칙으로 만든 임시 비율이야. 실제 AI 분석과 연구 데이터가 아니야.',noEvidence:'지금의 말만으로 이름을 붙이지 않았어.',download:'내 기록 내려받기',restart:'새로운 물길',footer:'각자의 이야기가 만나는 물길.',aboutTitle:'물은 이야기를 기억해.',aboutText:'우리는 현재 어떻게 변이하고 있을까?',technical:"입력할 때마다 1분을 새로 기다려. 입력 없이 1분이 지나면 작성한 글을 보내고, 빈칸이면 건너뛰어. 더 생각하고 싶으면 일시정지를 눌러줘. AI는 제출한 답변만 받아.",demoPrivacy:'이 파일은 시안이야. 답변은 이 탭에서만 처리되고 외부 AI나 연구 서버에 보내지 않아. 새로고침하면 이 체험은 사라져.',serverPrivacy:'시험 데이터로 저장하며 실제 연구 통계에 포함하지 않아. 이름·연락처 등 개인정보는 적지 않아도 돼.',livePrivacy:'선택한 문화적 배경·답변·응답 시간·AI 해석을 양영주의 문화·욕망 연구를 위해 저장해. 답변은 해석을 위해 OpenAI API로 전달돼. 이름·연락처는 적지 말아줘. 건너뛰거나 언제든 창을 닫아 중단할 수 있어.',retention:'보관 기간',days:'일',contact:'문의·삭제 요청',receipt:'참여 기록 번호',remaining:'남은 돌',hint:'Enter 전송 · Shift+Enter 줄바꿈'},
+ en:{about:'About',badge:'Preview · no AI',serverBadge:'Server test · no AI',liveBadge:'Participatory artwork',specimen:'An unnamed current',introTitle:'Let your words<br><em>open the water.</em>',introDescription:'How are we mutating now?',countryLabel:'Which place will your story come from?',countryPlaceholder:'Choose a cultural context',otherCountry:'Multiple places / prefer not to say',countryHint:'Choose a place you want to talk about. It does not have to be your nationality.',howTime:"1 minute after your last edit",howPause:'Pause to stay longer',howSkip:'Skip, and a stone stays',consentLabel:'I agree to participate and to have my answers stored for this research.',demoConsent:'I would like to try this interaction preview.',start:'Sit by the water ↗',answer:'Your story',placeholder:'Leave a little of your story here…',pause:'Ⅱ Pause',resume:'▷ Resume',skip:'Leave this stone',send:'Send ↗',sending:"Thinking about your story",savedError:'Your words are saved. The interpretation will rest for now.',paused:'Time is paused. Take your time writing.',hidden:'Time paused while you were away. Resume when you are ready.',ime:'Finish the character you are writing; then it will be sent.',retry:'The connection paused. Your words are still in this tab. Please reconnect.',retryButton:'Reconnect',startError:'We could not connect yet. Please try again.',reply:'I will leave your words beside the water.',missing:'This stone stays. Let us move to the next story.',finalTitle:'Your wish<br><em>is beginning to flow.</em>',emptyTitle:'The water<br><em>is still waiting.</em>',emptyDescription:'The last wish was empty. Leave a line when you are ready.',wishAgain:'Leave your wish ↗',trace:'Traces left in the water',disclaimer:'These are interpretive weights within an artwork, not a psychological test or objective probabilities.',demoDisclaimer:'These temporary weights come from simple preview keyword rules, not AI or research data.',noEvidence:'These words remain unnamed for now.',download:'Download my record',restart:'A new current',footer:'A current where our stories meet.',aboutTitle:'The water remembers stories.',aboutText:'How are we mutating now?',technical:"Each edit restarts a one-minute wait. After one minute without typing, your draft is sent; an empty answer is skipped. Pause for more thinking time. Only submitted answers are sent to AI.",demoPrivacy:'This is a preview. Answers stay in this tab and are not sent to AI or a research server. Reloading clears the experience.',serverPrivacy:'Stored as test data, excluded from live research statistics. Please avoid names, contact details or identifying information.',livePrivacy:'Your selected cultural context, answers, response timing and AI interpretations are stored for Yang Yeongju’s research on culture and desire. Answers are sent to the OpenAI API for interpretation. Please do not enter names or contact details. You may skip or close the window at any time.',retention:'Retention',days:'days',contact:'Questions / deletion requests',receipt:'Participation record',remaining:'Stones remaining',hint:'Enter to send · Shift+Enter for a new line'},
+ de:{about:'Über das Werk',badge:'Vorschau · ohne KI',serverBadge:'Servertest · ohne KI',liveBadge:'Partizipative Kunst',specimen:'Eine namenlose Strömung',introTitle:'Deine Worte<br><em>öffnen das Wasser.</em>',introDescription:'Wie verändern wir uns gerade?',countryLabel:'Von welchem Ort möchtest du erzählen?',countryPlaceholder:'Kulturellen Bezug wählen',otherCountry:'Mehrere Orte / keine Angabe',countryHint:'Wähle einen Ort, von dem du erzählen möchtest. Es muss nicht deine Nationalität sein.',howTime:"1 Minute nach der letzten Eingabe",howPause:'Zeit zum Pausieren',howSkip:'Überspringen lässt den Stein',consentLabel:'Ich stimme der Teilnahme und der Speicherung meiner Antworten für diese Forschung zu.',demoConsent:'Ich möchte diese Interaktionsvorschau ausprobieren.',start:'Ans Wasser setzen ↗',answer:'Deine Geschichte',placeholder:'Lass hier ein Stück deiner Geschichte zurück…',pause:'Ⅱ Pause',resume:'▷ Weiter',skip:'Diesen Stein lassen',send:'Senden ↗',sending:"Ich denke über deine Geschichte nach",savedError:'Deine Worte sind gespeichert. Die Deutung macht gerade Pause.',paused:'Die Zeit steht still. Schreib in Ruhe.',hidden:'Während deiner Abwesenheit wurde pausiert. Starte wieder, wenn du bereit bist.',ime:'Beende das Zeichen, dann wird dein Text gesendet.',retry:'Die Verbindung wurde unterbrochen. Deine Worte sind noch in diesem Tab. Verbinde dich erneut.',retryButton:'Erneut verbinden',startError:'Die Verbindung fehlt noch. Bitte versuche es erneut.',reply:'Ich lege deine Worte ans Wasser.',missing:'Dieser Stein bleibt. Gehen wir zur nächsten Geschichte.',finalTitle:'Dein Wunsch<br><em>beginnt zu fließen.</em>',emptyTitle:'Das Wasser<br><em>wartet noch.</em>',emptyDescription:'Der letzte Wunsch war leer. Lass eine Zeile zurück, wenn du bereit bist.',wishAgain:'Deinen Wunsch ablegen ↗',trace:'Spuren im Wasser',disclaimer:'Die Anteile sind künstlerische Deutungen, kein psychologischer Test und keine objektiven Wahrscheinlichkeiten.',demoDisclaimer:'Diese vorläufigen Anteile stammen aus einfachen Stichwortregeln, nicht aus KI oder Forschungsdaten.',noEvidence:'Diese Worte bleiben vorerst ohne Namen.',download:'Meinen Eintrag herunterladen',restart:'Eine neue Strömung',footer:'Eine Strömung, in der Geschichten einander begegnen.',aboutTitle:'Das Wasser erinnert sich.',aboutText:'Wie verändern wir uns gerade?',technical:"Jede Eingabe startet die Minute neu. Nach einer Minute ohne Eingabe wird dein Text gesendet; leere Antworten werden übersprungen. Pausiere zum Nachdenken. Nur gesendete Antworten gehen an die KI.",demoPrivacy:'Dies ist eine Vorschau. Antworten bleiben in diesem Tab und werden nicht an KI oder einen Forschungsserver gesendet. Neuladen löscht das Erlebnis.',serverPrivacy:'Als Testdaten gespeichert und nicht in die Forschung einbezogen. Bitte keine Namen, Kontaktdaten oder identifizierenden Angaben eingeben.',livePrivacy:'Der gewählte kulturelle Bezug, Antworten, Antwortzeiten und KI-Deutungen werden für Yang Yeongjus Forschung zu Kultur und Wünschen gespeichert. Antworten werden zur Deutung an die OpenAI API gesendet. Bitte keine Namen oder Kontaktdaten eingeben. Du kannst Fragen überspringen oder jederzeit das Fenster schließen.',retention:'Speicherdauer',days:'Tage',contact:'Fragen / Löschanfragen',receipt:'Teilnahmebeleg',remaining:'Verbliebene Steine',hint:'Enter sendet · Shift+Enter für neue Zeile'}
  };
  Object.assign(I,window.WISH_EXTRA_LOCALES.interface);
  for(const [l,values] of Object.entries({
@@ -36,6 +36,7 @@
  }
 
  let lang='ko',s=null,phase='welcome',paused=false,active=0,pauseMs=0,pauseCount=0,last=performance.now(),idleMs=0,activityAt=last,composing=false,pending=null;
+ const daily=window.WISH_DAILY_QUESTIONS;
  let auth=null,history=[],records=[],counters={},flashUsed=false,answers=[],wishText='';
  const T=()=>I[lang],uuid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(16)+'-'+Math.random().toString(16).slice(2);
  function setText(id,value){const el=$(id),text=String(value??'');if(el.textContent!==text)el.textContent=text;}
@@ -47,7 +48,7 @@
   for(const id of ['countryLabel','countryHint','howTime','howPause','howSkip'])setText(id,t[id]);
   $('introTitle').innerHTML=t.introTitle;$('introDescription').innerHTML=t.introDescription;
   setText('aboutButton',t.about);setText('modeBadge',R.mode==='live'?t.liveBadge:local?t.badge:t.serverBadge);
-  setText('sceneState',t.waiting);setText('specimenCaption',t.specimen);setText('sceneCaption',t.scene);setText('startButton',t.start);
+  setText('sceneState',t.waiting);setText('specimenCaption',t.specimen);setText('startButton',t.start);
   setText('consentLabel',R.mode==='live'?t.consentLabel:t.demoConsent);
   let privacy=local?t.demoPrivacy:R.mode==='demo'?t.serverPrivacy:t.livePrivacy;
   if(!local)privacy+=` ${t.retention}: ${R.retentionDays} ${t.days}.`;
@@ -84,7 +85,6 @@
   try{
    const config=await api('/config');
    if(!['live','demo'].includes(config.mode))throw new Error('invalid_config');
-   if(R.mode!==config.mode)$('consent').checked=false;
    Object.assign(R,{mode:config.mode,contact:config.contact,retentionDays:config.retentionDays});
    applyLanguage();
    await restore();
@@ -106,7 +106,7 @@
   const paths=D.assets[key]||[];
   const index=paths.findIndex(src=>src===path||src.endsWith('/'+path));
   const src=paths[index]||(path.startsWith('assets/')?'wish-water-assets/'+path:path);
-  return {src,bounds:D.assetBounds?.[key]?.[Math.max(0,index)]};
+  return {src,bounds:index>=0?D.assetBounds?.[key]?.[index]:null};
  }
  function renderState(){
   setText('stoneCount',`${String(s.accepted_count).padStart(2,'0')} / 09`);
@@ -131,8 +131,8 @@
   loadBundledSound();music.start();
   $('startButton').disabled=true;setText('startError','');
   try{
-   if(local){s={revision:0,next_index:0,question:D.questions[0][lang],accepted_count:0,cumulative:null,leader:null,image:null,completed:false,final_empty:false,locale:lang,country:$('country').value};}
-   else {const response=await api('/session',{country:$('country').value,locale:lang,consent:true,protocol:'adaptive-v4'});auth={session_id:response.session_id,session_token:response.session_token};s=response;}
+   if(local){s={question_set:"daily-v1",revision:0,next_index:0,question:daily[0][lang],accepted_count:0,cumulative:null,leader:null,image:null,completed:false,final_empty:false,locale:lang,country:$('country').value};}
+   else {const response=await api('/session',{country:$('country').value,locale:lang,consent:true,protocol:'daily-v1'});auth={session_id:response.session_id,session_token:response.session_token};s=response;}
    $('language').disabled=true;ask();
   }catch{setText('startError',T().startError);}
   finally{starting=false;setText('connectionStatus','');ready();}
@@ -141,10 +141,10 @@
   const text=req.trigger==='skip'?'':req.text.trim(),idx=s.next_index,final=idx===8,v=text?C.classify(text):null;
   if(!final&&v)history.push(v);const cumulative=C.combine(history,final?v:null),winner=C.leader(cumulative,final&&v?C.leader(v,s.leader):s.leader),flash=C.flash(v,flashUsed,final);flashUsed||=flash;
   if(text)s.accepted_count++;
-  const record={session_mode:'local_demo',question_id:D.questions[idx].id,question_presented:s.question,country:s.country,ui_language:lang,
+  const record={session_mode:'local_demo',question_id:daily[idx].id,question_presented:s.question,country:s.country,ui_language:lang,
    text,instantaneous:v,cumulative,missing_reason:text?null:req.trigger==='skip'?'manual_skip':'timeout_empty',
    analysis_status:text?'demo':'missing',cultural_observations:[],...req};records.push(record);
-  return {...s,revision:s.revision+1,next_index:final?idx:idx+1,question:final?(text?'':D.questions[8][lang]):D.questions[idx+1][lang],
+  return {...s,revision:s.revision+1,next_index:final?idx:idx+1,question:final?(text?'':daily[8][lang]):daily[idx+1][lang],
    cumulative,leader:winner,image:text?C.image(winner,counters)||s.image:s.image,completed:!!(final&&text),final_empty:!!(final&&!text),
    accepted:!!text,reply:text?T().reply:T().missing,instantaneous:v,analysis_status:text?'demo':'missing',flash_image:flash?C.image('DESTR_01',{},'random'):null};
  }
@@ -156,7 +156,7 @@
    const result=local?localTurn(pending):await api('/turn',pending);
    if(result.analysis_status!=='error'&&oldKind==='main')answers[oldIdx]=result.accepted;
    if(oldIdx===8&&result.accepted)wishText=pending.text;
-   if(!local)records.push({question_id:D.questions[oldIdx].id,input:pending.text,...result});
+   if(!local)records.push({...result,question_id:result.answered_topic||(s.question_set==="daily-v1"?daily:D.questions)[oldIdx].id,input:pending.text});
    const submittedText=pending.text;
    if(result.accepted && !result.completed && result.analysis_status!=='error' && result.instantaneous){
     const type=C.leader(result.instantaneous,result.leader);
@@ -188,36 +188,55 @@
   ja:['叶いますように。','16の欲望の割合'],
   fr:['Il se réalisera.','Tes seize désirs']
  };
- function showPortrait(complete){
-  const image=$('finalObject');
+ let portraitVersion=0;
+ async function showPortrait(complete){
+  const revision=++portraitVersion;
+  const ending=window.WishEnding;
   $('wishPortrait').hidden=!complete;
-  setText('wishEcho',complete?wishText:'');
+  setText('wishEcho',complete&&wishText?'“'+wishText+'”':'');
   setText('wishBlessing',complete&&wishText?endingCopy[lang][0]:'');
-  image.hidden=true;
-  image.removeAttribute('src');
-  if(!complete||!s.leader)return;
-  const item=D.taxonomy.find(type=>type.id===s.leader);
-  if(!item)return;
-  const fallback=D.assets[s.leader]?.[0];
-  const path=s.image||fallback;
-  if(!path)return;
-  const src=resolveArtwork(path,s.leader).src;
-  image.alt='Desire '+item.number;
-  image.onload=()=>{
-   image.hidden=false;
-   const {bounds}=resolveArtwork(image.getAttribute('src'),s.leader);
-   scene.startOverflow(image,bounds);
-  };
-  image.onerror=()=>{
-   if(fallback&&image.getAttribute('src')!==fallback)image.src=fallback;
-   else image.hidden=true;
-  };
-  image.src=src;
+  $('pixelPortrait').hidden=true;
+  if(!complete)return;
+  ending.viruses(s.cumulative,lang,s.leader);
+  if(!s.leader){scene.startOverflow();return;}
+  const key=s.leader, available=D.assets[key]||[];
+  const count=Math.max(0,Math.min(100,Number(window.WISH_MUTATION_COUNTS?.[key])||0));
+  const numbered=Array.from({length:count},(_,i)=>'assets/mutations/'+key+'/'+String(i+1).padStart(3,'0')+'.png');
+  const paths=[s.image,...(s.image_variants||[]),...available,...numbered].filter(Boolean);
+  const items=Array.from(new Map(paths.map(path=>{const item=resolveArtwork(path,key);return [item.src,item];})).values());
+  let cursor=0, main=false;
+  async function loadNext(){
+   while(cursor<items.length && revision===portraitVersion){
+    const item=items[cursor++];
+    try{
+     const picture=await ending.texture(item);
+     if(revision!==portraitVersion)return;
+     scene.addVariant(picture);
+    }catch{/* A missing variant must not hide the other images or the written wish. */}
+   }
+  }
+  // Resolve the selected artwork first so network timing cannot change the portrait.
+  while(cursor<items.length&&!main){
+   const item=items[cursor++];
+   try{
+    const picture=await ending.texture(item);
+    if(revision!==portraitVersion)return;
+    main=true;scene.startOverflow(picture);ending.portrait($('pixelPortrait'),picture,lang);
+   }catch{}
+  }
+  if(main)await Promise.all([loadNext(),loadNext()]);
+  else {scene.startOverflow();ending.artUnavailable(lang);}
  }
  function finish(){
   phase='ending';$('talk').hidden=true;$('ending').hidden=false;enableForm(false);
-  const complete=s.completed;$('endTitle').innerHTML=complete?T().finalTitle:T().emptyTitle;
-  setText('endDescription',complete?T().finalDescription:s.analysis_status==='rejected'?s.reply:T().emptyDescription);showPortrait(complete);
+  const complete=s.completed;
+  $('endTitle').hidden=complete;
+  if(!complete)$('endTitle').innerHTML=T().emptyTitle;
+  $('riverFoot').hidden=!complete;
+  setText('riverLine',WishEnding.copy[lang].line);
+  setText('playHint',WishEnding.copy[lang].play);
+  if(complete){const canvas=$('landscape');canvas.tabIndex=0;canvas.setAttribute('role','group');canvas.setAttribute('aria-label',WishEnding.copy[lang].stage);canvas.setAttribute('aria-describedby','playHint');canvas.focus({preventScroll:true});}
+  setText('endDescription',complete?(s.reflection||WishEnding.reflection(records,wishText,lang,s.leader)):s.analysis_status==='rejected'?s.reply:T().emptyDescription);showPortrait(complete);
   $('wishAgain').hidden=complete;$('traceDetails').hidden=!complete;$('traceDetails').open=true;
   if(complete){$('landscapeSection').scrollIntoView({block:'start',behavior:scene.reduced?'instant':'smooth'});const delays=scene.release()||[];for(const delay of delays)setTimeout(()=>{if(phase==='ending'&&!document.hidden)sound.play(.5);},delay);setText('sceneState',T().flowing);}
   setText('traceTitle',endingCopy[lang][1]);

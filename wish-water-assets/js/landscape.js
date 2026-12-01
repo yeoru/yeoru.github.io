@@ -39,6 +39,8 @@
    this.stars=Array.from({length:105},()=>({x:rand()*720,y:12+rand()*159,s:rand()>.94?2:1,p:rand()*6.28}));
    this.pebbles=Array.from({length:100},()=>({x:rand()*720,y:259+rand()*33,s:1+Math.floor(rand()*3),c:rand()}));
    this.rocks=[{x:359,y:120,w:25,h:15},{x:342,y:136,w:42,h:16},{x:378,y:143,w:24,h:20},{x:328,y:154,w:52,h:24},{x:375,y:166,w:36,h:26},{x:317,y:177,w:63,h:22},{x:377,y:193,w:45,h:25},{x:307,y:201,w:61,h:28},{x:354,y:222,w:71,h:25}];
+   this.inView=true;
+   new IntersectionObserver(([entry])=>{this.inView=entry.isIntersecting;}).observe(canvas);
    this.tick=this.tick.bind(this);requestAnimationFrame(this.tick);
   }
   remove(index){const id=ORDER[index];if(id===undefined||this.removed.has(id))return false;this.removed.set(id,performance.now());if(this.flowStartedAt===null&&LEVELS[index+1]>0)this.flowStartedAt=performance.now();return true;}
@@ -170,52 +172,152 @@
     g.restore();
    }
   }
-  startOverflow(image,bounds){
-   // Crop the transparent margin once. Every copy shares this small texture.
-   const [x,y,w,h]=bounds||[0,0,image.naturalWidth,image.naturalHeight];
-   const sprite=document.createElement('canvas'),scale=96/Math.max(w,h);
-   sprite.width=Math.max(1,Math.round(w*scale));
-   sprite.height=Math.max(1,Math.round(h*scale));
-   sprite.getContext('2d').drawImage(image,x,y,w,h,0,0,sprite.width,sprite.height);
-   const mono=document.createElement('canvas');
+  startOverflow(image){
+   if(!image){
+    // Keep the river playable when an answer has no scored motif, or its file fails.
+    const tile=document.createElement('canvas');tile.width=tile.height=72;
+    const ctx=tile.getContext('2d');ctx.translate(36,36);
+    this.drawWireSphere(ctx,27,.6,.24,1);image=tile;
+   }
+   if(this.overflow)return;
+   const cloud=this.overflow={started:performance.now(),sprites:[],bodies:[],spray:[],rings:[],keys:new Set(),
+    swimmer:{x:340,depth:.4,vx:0,vy:0,facing:1},pointer:null,touchId:null,splashClock:0};
+   this.addVariant(image);
+   const mono=document.createElement('canvas'),sprite=cloud.sprites[0];
    mono.width=sprite.width;mono.height=sprite.height;
    const ctx=mono.getContext('2d');ctx.drawImage(sprite,0,0);
    ctx.globalCompositeOperation='source-atop';ctx.fillStyle='#93a778';ctx.fillRect(0,0,mono.width,mono.height);
-   this.overflow={sprite,mono,started:performance.now(),bodies:[]};
-   // Back rows are born later and climb up the dam. Near rows spill down first.
-   const rows=7, perRow=26;
-   for(let row=rows-1;row>=0;row--){
-    for(let i=0;i<perRow;i++){
-     const phase=(i*2.39996+row*1.83)%(2*Math.PI);
-     this.overflow.bodies.push({row,phase,offset:(i+.5)*31+15*Math.sin(phase),
-      size:24+row*.8+13*(.5+.5*Math.cos(phase*2.7))});
-    }
+   cloud.sprite=sprite;cloud.mono=mono;
+   for(let row=6;row>=0;row--)for(let i=0;i<26;i++){
+    const phase=Math.random()*Math.PI*2;
+    cloud.bodies.push({row,phase,slot:cloud.bodies.length,offset:(i+.5)*31+12*Math.sin(phase),
+     speed:33+(6-row)*3+Math.random()*24,size:21+row*.9+Math.random()*18,
+     spin:(Math.random()<.5?-1:1)*(.13+Math.random()*.5),tilt:Math.random()*Math.PI*2,
+     dx:0,dy:0,vx:0,vy:0,twist:0,angular:0,cooldown:0,enter:0});
+   }
+   const c=this.canvas,clear=()=>{cloud.keys.clear();cloud.pointer=null;cloud.touchId=null;};
+   c.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();cloud.keys.add(e.key);}});
+   c.addEventListener('keyup',e=>{if(cloud.keys.delete(e.key))e.preventDefault();});
+   c.addEventListener('blur',clear);window.addEventListener('blur',clear);
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
+   const target=e=>{
+    const rect=c.getBoundingClientRect();
+    const x=clamp((e.clientX-rect.left)*720/rect.width,10,710);
+    const y=(e.clientY-rect.top)*300/rect.height,surface=this.surface(x,this.flow);
+    const depth=clamp((y-surface)/Math.max(10,this.bed(x)-surface),0,1);
+    cloud.pointer={x,depth};
+   };
+   c.addEventListener('pointerdown',e=>{
+    if(cloud.touchId!==null||e.button!==0)return;
+    c.focus({preventScroll:true});c.setPointerCapture(e.pointerId);cloud.touchId=e.pointerId;target(e);
+    this.splash(cloud.swimmer.x,this.surface(cloud.swimmer.x,this.flow),0,.65);
+   });
+   c.addEventListener('pointermove',e=>{if(e.pointerId===cloud.touchId)target(e);});
+   c.addEventListener('lostpointercapture',()=>{cloud.pointer=null;cloud.touchId=null;});
+  }
+  addVariant(image){
+   const sprite=document.createElement('canvas'),scale=100/Math.max(image.width,image.height);
+   sprite.width=Math.max(1,Math.round(image.width*scale));sprite.height=Math.max(1,Math.round(image.height*scale));
+   sprite.getContext('2d').drawImage(image,0,0,sprite.width,sprite.height);
+   this.overflow.sprites.push(sprite);
+  }
+  splash(x,y,vx,force){
+   const cloud=this.overflow;
+   if(cloud.rings.length<15)cloud.rings.push({x,y,t:0,force});
+   const count=this.reduced?2:Math.round(4+6*force);
+   for(let i=0;i<count&&cloud.spray.length<95;i++){
+    const direction=Math.random()*2-1;
+    cloud.spray.push({x,y,base:y,vx:direction*(23+Math.random()*55)*force+vx*.15,
+     vy:-(24+Math.random()*52)*force,life:0,size:.65+Math.random()*1.2});
    }
   }
-  drawOverflow(q,time){
-   const cloud=this.overflow;
-   if(!cloud)return;
-   const age=this.reduced?14:(time-cloud.started)/1000-2.0;
-   if(age<=0)return;
-   const g=this.ctx,ratio=cloud.sprite.height/cloud.sprite.width;
-   g.save();g.imageSmoothingEnabled=true;
-   for(const body of cloud.bodies){
-    const {row,phase,offset,size}=body;
-    const speed=42+(6-row)*4;
-    const x=(offset+age*speed)%806-43;
-    // Spread from the opened channel in both directions, then circulate.
-    const birth=.75*row+Math.abs(x-337)/105+(1+Math.sin(phase))*.24;
-    const enter=this.reduced?1:smooth((age-birth)/.85);
-    if(enter<=0||x < -size||x>720+size)continue;
-    const mound=.45+.67*Math.exp(-((x-320)**2)/24000);
-    const lift=row*(9.5+3*Math.sin(phase))*mound;
-    const y=this.surface(x,q,this.reduced?0:time/1000)-lift+5*Math.sin(phase+age*1.6)+(1-enter)*17;
-    g.save();g.translate(x,y);g.rotate(.19*Math.sin(phase+age*1.3));
-    g.globalAlpha=enter*(1-row*.032);
-    g.drawImage(cloud.sprite,-size/2,-size*ratio*.78,size,size*ratio);
-    g.restore();
+  moveShadow(q,t,dt){
+   const cloud=this.overflow,p=cloud.swimmer,keys=cloud.keys,goal=cloud.pointer;
+   let x=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
+   let y=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
+   if(goal){x=clamp((goal.x-p.x)/35,-1,1);y=clamp((goal.depth-p.depth)*4,-1,1);}
+   const response=1-Math.exp(-dt*11);
+   p.vx=mix(p.vx,x*200,response);p.vy=mix(p.vy,y*2.35,response);
+   p.x=clamp(p.x+p.vx*dt,11,709);p.depth=clamp(p.depth+p.vy*dt,0,1);
+   if(Math.abs(p.vx)>5)p.facing=Math.sign(p.vx);
+   const water=this.surface(p.x,q,t),deep=Math.max(6,this.bed(p.x)-water-5);
+   p.y=water+3+p.depth*deep;p.drive=clamp((Math.abs(p.vx)+Math.abs(p.vy)*37)/170);
+   cloud.splashClock=Math.max(0,cloud.splashClock-dt);
+   if(p.drive>.2&&cloud.splashClock<=0){
+    this.splash(p.x+p.facing*8,water+1,p.vx,.45+.55*p.drive);
+    cloud.splashClock=.16+.18*p.depth;
    }
-   g.restore();
+   const g=this.ctx;
+   g.save();g.translate(p.x,p.y);g.scale(p.facing,1);
+   const beat=Math.sin(t*4)*1.8;
+   g.fillStyle='rgba(3,13,14,.83)';g.beginPath();
+   g.moveTo(20,0);g.bezierCurveTo(14,-7,3,-8,-7,-4);
+   g.quadraticCurveTo(-16,-2,-23,-6+beat);g.quadraticCurveTo(-20,0,-25,6+beat);
+   g.quadraticCurveTo(-17,4,-9,3);g.bezierCurveTo(0,8,14,5,20,0);g.fill();
+   g.strokeStyle='rgba(156,195,174,.35)';g.lineWidth=.8;g.beginPath();g.moveTo(-5,-4);g.quadraticCurveTo(6,-7,13,-3);g.stroke();g.restore();
+  }
+  drawOverflow(q,time,dt){
+   const cloud=this.overflow,age=this.reduced?14:(time-cloud.started)/1000-1.5;
+   const g=this.ctx,p=cloud.swimmer,t=this.reduced?0:time/1000;
+   this.moveShadow(q,t,dt);
+   const bins=new Map();
+   for(const b of cloud.bodies){
+    const x=((b.offset+Math.max(0,age)*b.speed)%806)-43;
+    const birth=.65*b.row+Math.abs(x-337)/125+(1+Math.sin(b.phase))*.22;
+    b.enter=this.reduced?1:smooth((age-birth)/.8);
+    if(b.enter<=0)continue;
+    const mound=.42+.68*Math.exp(-((x-320)**2)/24000);
+    const line=this.surface(x,q,t)-b.row*(8.7+2*Math.sin(b.phase))*mound;
+    const anchorY=line-4+3*Math.sin(b.phase+age*1.5)+(1-b.enter)*11;
+    // Each floating body's displaced position survives frames and is pulled back by buoyancy.
+    b.vx=(b.vx-b.dx*2.4*dt)*Math.exp(-2.1*dt);b.vy=(b.vy-b.dy*9*dt)*Math.exp(-2.05*dt);
+    b.dx=clamp(b.dx+b.vx*dt,-115,115);b.dy=clamp(b.dy+b.vy*dt,-78,26);
+    b.angular*=Math.exp(-2.5*dt);b.twist+=b.angular*dt;
+    b.x=x+b.dx;b.y=anchorY+b.dy;b.cooldown=Math.max(0,b.cooldown-dt);
+    if(p.drive>.13&&b.cooldown===0){
+     const dx=b.x-p.x,dy=b.y-p.y,distance=Math.hypot(dx,dy);
+     const reach=26+b.size*.5+9*p.drive;
+     if(distance<reach){
+      const impulse=(1-distance/reach)*115+32;
+      b.vx=clamp(b.vx+dx/Math.max(1,distance)*impulse+p.vx*.42,-230,230);
+      b.vy=clamp(b.vy-impulse*(.72+p.drive*.5),-225,150);
+      b.angular+=clamp((dx+p.vx*.18)*.10,-4.6,4.6);b.cooldown=.36;
+     }
+    }
+    if(b.x< -55||b.x>775)continue;
+    // A spatial grid limits impulse propagation to neighboring, touching images.
+    const bx=Math.floor(b.x/32),by=Math.floor(b.y/32);
+    for(let yy=by-1;yy<=by+1;yy++)for(let xx=bx-1;xx<=bx+1;xx++){
+     const nearby=bins.get(yy*64+xx);
+     if(!nearby)continue;
+     for(const other of nearby){
+      const dx=b.x-other.x,dy=b.y-other.y,d=Math.hypot(dx,dy);
+      if(d<.1||d>(b.size+other.size)*.29)continue;
+      const nx=dx/d,ny=dy/d,relative=(other.vx-b.vx)*nx+(other.vy-b.vy)*ny;
+      if(relative<18)continue;
+      const impulse=Math.min(74,relative*.38);
+      b.vx+=nx*impulse;b.vy+=ny*impulse;other.vx-=nx*impulse;other.vy-=ny*impulse;
+     }
+    }
+    const key=by*64+bx;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(b);
+    const sprite=cloud.sprites[b.slot%cloud.sprites.length];
+    const size=b.size/Math.max(sprite.width,sprite.height),w=sprite.width*size,h=sprite.height*size;
+    g.save();g.imageSmoothingEnabled=true;g.translate(b.x,b.y);
+    g.rotate(b.tilt+age*b.spin+b.twist);g.globalAlpha=b.enter*(1-b.row*.037);
+    g.drawImage(sprite,-w/2,-h/2,w,h);g.restore();
+   }
+   // Rings and airborne drops cross the foreground even when the river is crowded.
+   g.save();g.lineWidth=.85;
+   for(const ring of cloud.rings){
+    ring.t+=dt;g.strokeStyle='rgba(185,220,206,'+(1-ring.t)*.59+')';g.beginPath();
+    g.ellipse(ring.x,ring.y,3+ring.t*(18+12*ring.force),1+ring.t*3.3,0,0,Math.PI*2);g.stroke();
+   }
+   cloud.rings=cloud.rings.filter(r=>r.t<1);
+   for(const drop of cloud.spray){
+    drop.life+=dt;drop.x+=drop.vx*dt;drop.y+=drop.vy*dt;drop.vy+=185*dt;
+    g.fillStyle='rgba(208,231,221,.86)';g.beginPath();g.ellipse(drop.x,drop.y,drop.size*.68,drop.size,.22,0,Math.PI*2);g.fill();
+   }
+   cloud.spray=cloud.spray.filter(d=>d.y<=d.base+2&&d.life<1.2);g.restore();
   }
   addInterjection(text){
    if(!text)return;
@@ -238,14 +340,14 @@
    g.restore();
    this.words=this.words.filter(word=>word.age<5);
   }
-  tick(time){if(!document.hidden)this.draw(time);else this.lastTime=time;requestAnimationFrame(this.tick);}
+  tick(time){if(!document.hidden&&this.inView)this.draw(time);else this.lastTime=time;requestAnimationFrame(this.tick);}
   draw(time){
    const dt=this.lastTime===null?0:clamp((time-this.lastTime)/1000,0,.1);this.lastTime=time;const target=this.targetFlow(time);this.flow=this.reduced?target:mix(this.flow,target,1-Math.exp(-dt*3));
    const q=this.flow,t=this.reduced?0:time/1000;this.waterTravel+=dt*(5+q*87);const g=this.ctx;g.fillStyle='#060807';g.fillRect(0,0,720,300);
    for(const s of this.stars){const a=.13+.5*(.5+.5*Math.sin(t*.7+s.p));this.rect(s.x,s.y,s.s,s.s,'#e0ece0',a);if(s.s===2){this.rect(s.x-2,s.y,5,1,'#d2efa2',a*.45);this.rect(s.x,s.y-2,1,5,'#d2efa2',a*.45);}}
    for(let x=0;x<720;x+=5){const y=this.bed(x);this.rect(x,y,5,300-y,'#0c140f');this.rect(x,y,5,1,'#1e2c1b');}
    for(const p of this.pebbles)this.rect(p.x,p.y,p.s+1,p.s,p.c>.78?'#48543b':'#25331f',.65);
-   this.drawWater(q,t,time);this.drawSpheres(q,t,time,dt);if(this.overflow)this.drawOverflow(q,time);this.drawWords(q,t,dt);for(let i=8;i>=0;i--)this.rock(this.rocks[i],i,time);
+   this.drawWater(q,t,time);this.drawSpheres(q,t,time,dt);if(this.overflow)this.drawOverflow(q,time,dt);this.drawWords(q,t,dt);for(let i=8;i>=0;i--)this.rock(this.rocks[i],i,time);
    if(q>.8)for(let j=0;j<15;j++){const x=432+(j*67)%260,y=208+(j*19)%32,a=(.5+.5*Math.sin(t*1.4+j))*(q-.8)*3;this.rect(x,y,1,3,'#caef94',a);this.rect(x-1,y+1,3,1,'#caef94',a);}
   }
  }

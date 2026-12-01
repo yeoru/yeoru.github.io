@@ -1,0 +1,171 @@
+(function () {
+  'use strict';
+  const copy = {
+    ko: {line:'너의 소원이 흐르기 시작했어.',play:'방향키로 헤엄치기 · 손가락으로 물장구',stage:'물속 그림자 움직이기',pixels:'소원에서 나온 변이 이미지가 픽셀로 흩어졌다 모이는 장면',virus:'물에 남은 바이러스',science:'생물학적 현상',art:'작가의 해석',missing:'바이러스 도감을 불러오지 못했어요.',retry:'다시 보기',unavailable:'변이 이미지를 불러오지 못했어요.',only:'이 문장을 쓰기까지 어떤 하루가 있었을까. 네가 골라 놓은 말 곁에 잠시 머물고 싶어.'},
+    en: {line:'Your wish is beginning to flow.',play:'Arrow keys to swim · drag to splash',stage:'Move the underwater shadow',pixels:'Pixels drift apart and gather into your mutation',virus:'Viral traces in the water',science:'Biology',art:'Artist’s reading',missing:'The virus atlas could not be loaded.',retry:'Try again',unavailable:'The mutation image could not be loaded.',only:'I wonder what kind of day brought you to these words. I’d like to sit with them awhile.'},
+    de: {line:'Dein Wunsch beginnt zu fließen.',play:'Pfeiltasten zum Schwimmen · ziehen zum Planschen',stage:'Den Schatten im Wasser bewegen',pixels:'Pixel treiben auseinander und finden zur Mutation zusammen',virus:'Virale Spuren im Wasser',science:'Biologie',art:'Künstlerische Deutung',missing:'Der Atlas konnte nicht geladen werden.',retry:'Erneut versuchen',unavailable:'Das Bild konnte nicht geladen werden.',only:'Was für ein Tag hat dich zu diesen Worten geführt? Ich möchte einen Moment bei ihnen bleiben.'},
+    fr: {line:'Ton souhait commence à couler.',play:'Flèches pour nager · glisser pour éclabousser',stage:'Déplacer l’ombre sous l’eau',pixels:'Les pixels se dispersent puis recomposent la mutation',virus:'Traces virales dans l’eau',science:'Biologie',art:'Lecture de l’artiste',missing:'L’atlas est indisponible.',retry:'Réessayer',unavailable:'L’image de la mutation est indisponible.',only:'Quelle journée t’a amené à choisir ces mots ? J’aimerais rester un instant auprès d’eux.'},
+    ja: {line:'きみの願いが流れはじめた。',play:'矢印キーで泳ぐ · 指でなぞって水遊び',stage:'水の中の影を動かす',pixels:'ピクセルが散らばり、再び変異の像に集まる',virus:'水に残るウイルス',science:'生物学的な現象',art:'作家の解釈',missing:'図鑑を読み込めなかったよ。',retry:'もう一度',unavailable:'画像を読み込めなかったよ。',only:'どんな一日を経て、この言葉にたどり着いたのだろう。選んでくれた言葉のそばにしばらくいたい。'}
+  };
+  const byId = id => document.getElementById(id);
+  function element(tag, text) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    return node;
+  }
+  const koPassages = {
+    DESTR_01:'당연하게 굳어 있던 것에 작은 틈을 내고 싶은 날이 있지. 오늘 네 문장이 처음 벌린 틈이 어디로 이어질지 궁금해.',
+    STAB_02:'애써 붙들지 않아도 곁에 그대로 있어 주는 것. 네 소원을 읽는 동안 그런 자리가 떠올랐어.',
+    SENS_03:'스쳐 가는 감각 하나도 누군가 붙잡아 주면 오래 남지. 네가 고른 말 사이에서 그 순간이 조금 더 머무는 것 같아.',
+    BEAU_04:'눈길이 한 번 더 가는 자리에는 저마다의 이유가 있지. 네 문장을 읽고 나니 나도 거기를 조금 더 오래 바라보게 돼.',
+    EXPR_05:'마음속에 있을 때와 입 밖에 놓였을 때, 같은 말도 다른 모양이 되지. 네가 적은 한 줄에 이제 머물 자리가 생겼어.',
+    LOVE_06:'누군가와 함께 있고 싶은 마음에는 그 사람 몫의 자리까지 들어 있나 봐. 네 소원을 읽으니 그 빈자리가 따뜻하게 느껴져.',
+    RECOG_07:'마음을 들여 해 온 일을 누군가 알아보는 순간이 있지. 네가 적은 한 줄 앞에서 나도 잠깐 걸음을 멈췄어.',
+    ACHV_08:'아직 손이 닿지 않는 곳을 이렇게 또렷한 한 줄로 적었네. 오늘 네가 서 있는 곳에서도 그쪽이 보이는 것 같아.',
+    FREE_09:'어느 쪽으로 갈지 직접 정하는 작은 순간이 하루를 다르게 만들기도 하지. 네가 적은 곳까지 바람이 통하면 좋겠어.',
+    BELONG_10:'편히 불릴 이름 하나, 옆으로 조금 비켜 주는 자리 하나. 네 문장을 읽는 동안 함께 있다는 느낌을 생각했어.',
+    POSS_11:'오래 바라본 것을 내 곁에 둘 수 있는 날은 어떤 모습일까. 네가 그려 놓은 장면에 잠시 머물러 봤어.',
+    CTRL_12:'내 손으로 정할 수 있는 작은 것 하나가 하루의 리듬을 돌려주기도 하지. 네가 놓은 문장에서 그 박자를 가만히 들어 봐.',
+    KNOW_13:'오래 품은 질문은 답을 얻기 전에도 사람을 움직이더라. 네가 더 알고 싶은 쪽으로 이 문장이 조용히 열려 있는 것 같아.',
+    WELL_14:'몸도 마음도 덜 애쓰고 지낼 수 있는 하루를 떠올려 봐. 네가 바라는 일상에 숨을 고를 틈이 있으면 좋겠어.',
+    PEACE_15:'이대로 한동안 조용해도 좋겠다는 순간이 있지. 네 문장을 서두르지 않고 그 곁에 놓아두고 싶어.',
+    EXPL_16:'아직 모르는 풍경이 있다는 생각만으로 발걸음이 달라질 때가 있지. 네가 향한 쪽에는 어떤 빛이 들지 궁금해.'
+  };
+  function reflection(records, wish, lang, leader) {
+    const prior = records.filter(r => r.question_id !== 'wish' && (r.accepted || r.analysis?.accepted || r.analysis_status === 'demo' || r.analysis?.analysis_status === 'demo'));
+    const snippets=prior.map(r=>(r.input ?? r.input_redacted ?? r.text ?? '').trim()).filter(v=>v && v!==wish.trim());
+    const pairs=text=>new Set(Array.from(text.toLocaleLowerCase().matchAll(/(?=([\p{L}\p{N}]{2}))/gu),m=>m[1]));
+    const wishPairs=pairs(wish);
+    let answer='',best=-1;
+    for(const value of snippets){
+      const common=[...pairs(value)].filter(k=>wishPairs.has(k)).length;
+      const score=Math.min(value.length,24)*.012+common;
+      if(score>best){best=score;answer=value;}
+    }
+    if(!answer)return (lang==='ko'&&koPassages[leader])||copy[lang].only;
+    const chars = Array.from(answer);
+    const fragment = chars.slice(0,42).join('') + (chars.length > 42 ? '…' : '');
+    const passage=koPassages[leader]||'그 말을 곁에 두고 소원을 읽으니 네 하루의 한 장면이 그 안에도 가만히 비치는 것 같아.';
+    return ({ko:`아까 들려준 “${fragment}”라는 말이 남아 있어. ${passage}`,
+      en:`I paused at your words, “${fragment}”. Reading your wish beside them, I can almost see that little piece of your day again.`,
+      fr:`Je me suis arrêté sur tes mots, « ${fragment} ». En lisant ton souhait à côté d’eux, je retrouve un instant de ta journée.`,
+      de:`Bei deinen Worten „${fragment}“ bin ich kurz geblieben. Wenn ich jetzt deinen Wunsch lese, klingt etwas von diesem Moment nach.`,
+      ja:`さっきの「${fragment}」という言葉に、少し立ち止まったよ。願いと並べて読むと、今日のひとこまがそっと浮かぶ気がする。`})[lang];
+  }
+  async function texture(item) {
+    const img = new Image();
+    img.src = item.src;
+    await img.decode();
+    const image = document.createElement('canvas');
+    let [x,y,w,h] = item.bounds || [0,0,img.naturalWidth,img.naturalHeight];
+    if (!(w > 0 && h > 0 && x >= 0 && y >= 0 && x+w <= img.naturalWidth && y+h <= img.naturalHeight)) {
+      [x,y,w,h] = [0,0,img.naturalWidth,img.naturalHeight];
+    }
+    const scale = Math.min(1,384/Math.max(w,h));
+    image.width = Math.max(1,Math.round(w*scale)); image.height = Math.max(1,Math.round(h*scale));
+    const g = image.getContext('2d',{willReadFrequently:true});
+    g.drawImage(img,x,y,w,h,0,0,image.width,image.height);
+    if (item.bounds && w === item.bounds[2] && h === item.bounds[3]) return image;
+    // Uploaded PNGs can have a different transparent margin from the first specimen.
+    const data=g.getImageData(0,0,image.width,image.height).data;
+    let left=image.width, right=-1, top=image.height, bottom=-1;
+    for(let i=0;i<data.length;i+=4) if(data[i+3]>16){
+      const px=(i/4)%image.width,py=Math.floor(i/4/image.width);
+      left=Math.min(left,px);right=Math.max(right,px);top=Math.min(top,py);bottom=Math.max(bottom,py);
+    }
+    if(right<0)throw Error('empty image');
+    const crop=document.createElement('canvas');
+    crop.width=right-left+1;crop.height=bottom-top+1;
+    crop.getContext('2d').drawImage(image,left,top,crop.width,crop.height,0,0,crop.width,crop.height);
+    return crop;
+  }
+  function portrait(canvas, image, lang) {
+    canvas.hidden=false;canvas.setAttribute('aria-label',copy[lang].pixels);
+    const sample=document.createElement('canvas'),scale=90/Math.max(image.width,image.height);
+    sample.width=Math.max(1,Math.round(scale*image.width));sample.height=Math.max(1,Math.round(scale*image.height));
+    const scan=sample.getContext('2d',{willReadFrequently:true});
+    scan.drawImage(image,0,0,sample.width,sample.height);
+    const rgba=scan.getImageData(0,0,sample.width,sample.height).data, points=[];
+    for(let i=0;i<rgba.length;i+=4){
+      if(rgba[i+3]<28)continue;
+      const n=i/4;
+      points.push({u:(n%sample.width+.5)/sample.width-.5,v:(Math.floor(n/sample.width)+.5)/sample.height-.5,
+        x:Math.random(),y:Math.random(),speed:(.025+.065*Math.random())*(Math.random()<.5?-1:1),
+        phase:Math.random()*Math.PI*2,lag:Math.random()*.15,
+        color:`rgba(${rgba[i]},${rgba[i+1]},${rgba[i+2]},${(rgba[i+3]/255).toFixed(2)})`});
+    }
+    const ctx=canvas.getContext('2d'), reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let frame=0,visible=true,t=0,last=null,width=0,height=0;
+    function draw(now){
+      frame=0;
+      if(document.hidden || !visible){last=null;return;}
+      if(last!==null)t+=Math.min(.08,(now-last)/1000);
+      last=now;
+      const w=width,h=height;
+      ctx.clearRect(0,0,w,h);
+      const fit=Math.min((w*.74)/sample.width,(h*.86)/sample.height);
+      // Begin with an identifiable image; every cycle leaves time to see it again.
+      const phase=(t%12)/12,spread=reduced.matches?0:Math.max(0,Math.min(1,(1-Math.cos(phase*Math.PI*2))*.7-.12));
+      for(const p of points){
+        const f=Math.max(0,Math.min(1,(spread-p.lag)/(1-p.lag))), ease=f*f*(3-2*f);
+        const ux=.5+.49*Math.sin(p.x*Math.PI*2+t*p.speed*3);
+        const uy=.5+.46*Math.sin(p.y*Math.PI*2+t*p.speed*3.5+Math.sin(t*.55+p.phase)*.26);
+        const x=(w*.5+p.u*sample.width*fit)*(1-ease)+ux*w*ease;
+        const y=(h*.5+p.v*sample.height*fit)*(1-ease)+uy*h*ease;
+        ctx.fillStyle=p.color;
+        const size=Math.max(1,fit*(1-.46*ease));
+        ctx.fillRect(x-size/2,y-size/2,size+.15,size+.15);
+      }
+      if(!reduced.matches)frame=requestAnimationFrame(draw);
+    }
+    function queue(){if(!frame)frame=requestAnimationFrame(draw);}
+    const resize=new ResizeObserver(()=>{
+      const rect=canvas.getBoundingClientRect();width=Math.max(1,rect.width);height=Math.max(1,rect.height);
+      const ratio=Math.min(devicePixelRatio||1,2);
+      canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);queue();
+    });resize.observe(canvas);
+    const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=null;if(visible)queue();});observer.observe(canvas);
+    document.addEventListener('visibilitychange',()=>{last=null;if(!document.hidden)queue();});
+    reduced.addEventListener('change',queue);
+  }
+  function artUnavailable(lang){
+    const node=element('p',copy[lang].unavailable);
+    node.className='subtle';byId('pixelPortrait').after(node);
+  }
+  let atlas=null;
+  async function viruses(weights,lang,leader) {
+    const root=byId('endViruses'),blend=byId('virusBlend'),notes=byId('virusNotes'),status=byId('virusStatus');
+    if(!weights||!Object.values(weights).some(v=>Number(v)>0)){root.hidden=true;return;}
+    root.hidden=false;blend.hidden=true;status.hidden=true;notes.replaceChildren();blend.replaceChildren();
+    byId('virusTitle').textContent=copy[lang].virus;
+    try{
+      if(!atlas){
+        const response=await fetch('workshop/virus/virus_atlas.json');
+        if(!response.ok)throw Error('atlas unavailable');
+        atlas=(await response.json()).images;
+      }
+      const selected=atlas.map(v=>({v,weight:Number(weights[v.score_key])||0}))
+        .filter(p=>p.weight>0).sort((a,b)=>b.weight-a.weight||Number(b.v.score_key===leader)-Number(a.v.score_key===leader)||a.v.no-b.v.no).slice(0,2);
+      const total=selected.reduce((sum,p)=>sum+p.weight,0);
+      blend.hidden=!selected.length;
+      for(const {v,weight} of selected){
+        const title=lang==='ko'?v.virus:v.scientific_name||v.virus;
+        const im=element('img');im.alt=title;im.style.opacity=String(weight/total);
+        im.addEventListener('error',()=>{im.hidden=true;status.textContent=copy[lang].unavailable;status.hidden=false;});
+        if(/^\/workshop\/virus\/images\/[\w.-]+$/.test(v.local_image))im.src=v.local_image.slice(1);
+        blend.append(im);
+        const details=element('details'),label=element('summary');
+        label.append(element('span',title),element('small',(weight*100).toFixed(1)+'%'));
+        details.append(label);
+        for(const [heading,body] of [[copy[lang].art,v.interpretation],[copy[lang].science,v.science]])if(body){
+          details.append(element('h3',heading));const p=element('p',body);p.lang='ko';details.append(p);
+        }
+        notes.append(details);
+      }
+    }catch{
+      status.hidden=false;const retry=element('button',copy[lang].retry);retry.type='button';retry.className='text-button';
+      retry.onclick=()=>viruses(weights,lang,leader);status.replaceChildren(document.createTextNode(copy[lang].missing+' '),retry);
+    }
+  }
+  window.WishEnding={copy,reflection,texture,portrait,viruses,artUnavailable};
+})();

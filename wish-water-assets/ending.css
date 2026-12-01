@@ -1,34 +1,53 @@
-#wishPortrait {
-  margin: clamp(24px,5vw,56px) auto;
-  text-align: center;
-  perspective: 820px;
+@font-face {font-family:"Wish Serif";src:local("Noto Serif CJK KR"),url("fonts/wish-serif-kr.woff") format("woff");font-weight:400;font-style:normal;font-display:swap;}
+#landscapeSection #landscape {display:block;margin-inline:auto;}
+#landscapeSection {height:auto;}
+#landscape[tabindex="0"] {touch-action:none;cursor:crosshair;}
+#landscape:focus-visible {outline:1px solid #768772;outline-offset:-2px;}
+.river-foot {display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:6px max(24px,6vw) 20px;color:#aab6a9;}
+#riverLine {font-size:11px;letter-spacing:.07em;}
+#playHint {font-size:12px;}
+.closing-voice {max-width:38em;margin:1.7em auto 1.3em;color:#d1d9d0;font-size:clamp(16px,2vw,21px);line-height:1.9;word-break:keep-all;overflow-wrap:anywhere;}
+#wishPortrait {margin:18px 0 44px;text-align:center;}
+#pixelPortrait {display:block;width:100%;height:clamp(152px,23vw,242px);background:#080e0b;border:1px solid #27362d;box-sizing:border-box;}
+#wishPortrait blockquote {margin:30px auto 0;max-width:28em;color:#edf1e9;font:400 clamp(24px,4.4vw,40px)/1.65 "Wish Serif","Nanum Myeongjo","Noto Serif CJK KR","Noto Serif KR","AppleMyungjo","Batang","바탕",serif;overflow-wrap:anywhere;white-space:pre-wrap;}
+#wishBlessing {display:block;margin-top:.6rem;color:#afbbab;font-size:13px;}
+#endViruses {margin:44px 0 12px;border-top:1px solid #354039;padding-top:22px;}
+#virusTitle {font-size:18px;font-weight:500;}
+.virus-layout {display:grid;grid-template-columns:minmax(120px,36%) minmax(0,1fr);align-items:start;gap:clamp(15px,4vw,36px);}
+#virusBlend {position:relative;isolation:isolate;background:#040605;aspect-ratio:1;}
+#virusBlend img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:plus-lighter;}
+#virusNotes details {border-bottom:1px solid #354039;padding:9px 0;}
+#virusNotes summary {cursor:pointer;color:#dae5d7;font-size:15px;line-height:1.55;}
+#virusNotes small {display:inline-block;margin-inline-start:.7em;font:12px monospace;color:#bdcbb6;}
+#virusNotes h3 {font-size:13px;margin:16px 0 5px;color:#c2d1b8;}
+#virusNotes p,#virusStatus {font-size:14px;line-height:1.75;color:#b6c1b5;margin:0 0 12px;}
+#ending [hidden],.river-foot[hidden] {display:none!important;}
+@media(max-width:600px) {
+ #landscapeSection {padding-block:24px 30px;}
+ .river-foot {margin:2px 18px 12px;flex-wrap:wrap;gap:4px 13px;}
+ .virus-layout {grid-template-columns:minmax(90px,30%) minmax(0,1fr);}
 }
-#finalObject {
-  display: block;
-  width: min(100%, 470px);
-  height: clamp(210px,36vw,360px);
-  object-fit: contain;
-  margin: 0 auto 1rem;
-  animation: wish-relief 9s ease-in-out infinite alternate;
-}
-#wishPortrait[hidden], #finalObject[hidden] { display: none; }
-#wishPortrait .wish-echo {
-  margin: 0;
-  font-size: clamp(24px,4.5vw,42px);
-  line-height: 1.48;
-  color: #e8eee5;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-#wishBlessing { display: block; margin-top: .6rem; font-size: 13px; color: #b0bcac; }
-@keyframes wish-relief {
-  from { transform: rotateY(-4deg) rotateX(1deg); filter: drop-shadow(2px 3px 3px rgba(142,159,148,.15)); }
-  to { transform: rotateY(4deg) rotateX(-1deg); filter: drop-shadow(-2px 4px 4px rgba(142,159,148,.22)); }
-}
-@media (prefers-reduced-motion: reduce) { #finalObject { animation: none; } }
-/* Keep the entire waterline visible when the final current reaches the edges. */
-#landscapeSection #landscape { margin-inline: auto; }
-#landscapeSection { height: auto; }
-@media (max-width: 600px) {
-  #landscapeSection { padding-block: 24px 30px; }
+
+/* Keep the water and its caption on one grid, then narrow the reading column. */
+main {--river-width:1100px;--river-gutter:clamp(14px,3.2vw,42px);}
+#landscapeSection,.river-foot {box-sizing:border-box;width:min(calc(100% - 2 * var(--river-gutter)),var(--river-width));margin-inline:auto;}
+#landscapeSection {padding-block:0;}
+#landscapeSection #landscape {width:100%;max-width:100%;margin:0;}
+.river-foot {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin-block:6px 0;}
+#riverLine,#ending .closing-voice {color:rgba(195,225,153,.70);}
+#ending #wishBlessing {color:#bfdc99;}
+.river-icons {display:flex;align-items:center;color:#99aa90;}
+.river-icons svg {height:23px;width:auto;}
+.touch-icon {display:none;}
+@media (pointer:coarse){.keys-icon{display:none;}.touch-icon{display:block;}}
+#ending {box-sizing:border-box;width:min(100%,808px);margin-inline:auto;padding:clamp(26px,4vw,54px) max(var(--river-gutter),20px) 48px;}
+#ending .closing-voice {margin:0 auto clamp(18px,3vw,30px);line-height:1.85;text-wrap:pretty;}
+#ending #wishPortrait {margin:0 auto clamp(28px,5vw,50px);}
+#ending #pixelPortrait {height:auto;aspect-ratio:3.65;}
+#ending .wish-echo {text-wrap:balance;}
+@media(max-width:600px){
+ #ending #pixelPortrait {aspect-ratio:2.8;}
+ #landscapeSection .scene-foot {bottom:3px;}
+ #landscapeSection .scene-coordinate {display:none;}
+ #ending .wish-echo {margin-top:20px;}
 }
