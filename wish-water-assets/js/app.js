@@ -206,34 +206,64 @@
   $('pixelPortrait').hidden=true;
   if(!complete)return;
   ending.viruses(s.cumulative,lang,s.leader);
-  if(!s.leader){scene.startOverflow();return;}
-  const key=s.leader, available=D.assets[key]||[];
-  const count=Math.max(0,Math.min(100,Number(window.WISH_MUTATION_COUNTS?.[key])||0));
-  const numbered=Array.from({length:count},(_,i)=>'assets/mutations/'+key+'/'+String(i+1).padStart(3,'0')+'.png');
-  const paths=[s.image,...(s.image_variants||[]),...available,...numbered].filter(Boolean);
-  const items=Array.from(new Map(paths.map(path=>{const item=resolveArtwork(path,key);return [item.src,item];})).values());
-  let cursor=0, main=false;
-  async function loadNext(){
-   while(cursor<items.length && revision===portraitVersion){
-    const item=items[cursor++];
-    try{
-     const picture=await ending.texture(item);
-     if(revision!==portraitVersion)return;
-     scene.addVariant(picture);
-    }catch{/* A missing variant must not hide the other images or the written wish. */}
+  const lead=$('endDescription');
+  $('landscapeSection').before(lead);
+  lead.scrollIntoView({block:'start'});
+  const text=lead.textContent;
+  const reveal=async()=>{
+   const letters=Array.from(text);lead.setAttribute('aria-label',text);
+   if(!scene.reduced){
+    lead.textContent='';
+    for(let i=0;i<letters.length;i++){lead.append(letters[i]);await new Promise(r=>setTimeout(r,22));}
+   }
+   const stage=$('landscapeSection'),hint=document.createElement('div');
+   hint.className='river-cue';hint.setAttribute('aria-hidden','true');
+   hint.append(...Array.from(document.querySelector('.river-icons').querySelectorAll('svg'),svg=>svg.cloneNode(true)));
+   stage.append(hint);stage.classList.add('cue-active');
+   await new Promise(r=>setTimeout(r,1000));hint.remove();stage.classList.remove('cue-active');
+  };
+  const intro=reveal();
+  async function json(url){try{const r=await fetch(url,{signal:AbortSignal.timeout(4500)});if(r.ok)return await r.json();}catch{}return null;}
+  const [files,server]=await Promise.all([json('wish-water-assets/mutation-files.json'),local?null:json(R.apiBase+'/images')]);
+  const pools=new Map(), remaining=[];
+  function shuffle(items){for(let i=items.length-1;i>0;i--){const n=Math.floor(Math.random()*(i+1));[items[i],items[n]]=[items[n],items[i]];}return items;}
+  async function loadOne(group){
+   while(group.urls.length){
+    const item=group.urls.pop();
+    try{return await ending.texture(item);}catch{}
    }
   }
-  // Resolve the selected artwork first so network timing cannot change the portrait.
-  while(cursor<items.length&&!main){
-   const item=items[cursor++];
-   try{
-    const picture=await ending.texture(item);
-    if(revision!==portraitVersion)return;
-    main=true;scene.startOverflow(picture);ending.portrait($('pixelPortrait'),picture,lang);
-   }catch{}
+  await Promise.all(D.taxonomy.map(async ({id})=>{
+   const weight=Number(s.cumulative?.[id]);if(!(weight>0))return;
+   const prefix='/wish-water-assets/assets/mutations/'+id+'/';
+   const published=Array.isArray(files)?files.filter(x=>typeof x==='string'&&x.startsWith(prefix)&&/\.(png|jpe?g|webp)$/i.test(x)):[];
+   const remote=server?.[id]||[];
+   const candidates=published.length?published.map(src=>({src})):remote.length?remote.map(path=>({src:new URL('/'+path.split('/').map(encodeURIComponent).join('/'),new URL(R.apiBase,location.href)).href})):
+    (D.assets[id]||[]).map(path=>resolveArtwork(path,id));
+   const group={id,weight,urls:shuffle(candidates),sprites:[]};
+   const picture=await loadOne(group);
+   if(picture){group.first=picture;pools.set(id,group);remaining.push(group);}
+  }));
+  await intro;
+  const main=pools.get(s.leader)||remaining[0];
+  if(!main){scene.startOverflow();if(s.leader)ending.artUnavailable(lang);return;}
+  scene.startOverflow(main.first);ending.portrait($('pixelPortrait'),main.first,lang);
+  const cloud=scene.overflow,total=remaining.reduce((n,g)=>n+g.weight,0);
+  for(const group of remaining){
+   if(group===main)group.sprites.push(cloud.sprite);
+   else{scene.addVariant(group.first);group.sprites.push(cloud.sprites.at(-1));}
+   const exact=cloud.bodies.length*group.weight/total;group.count=Math.floor(exact);group.fraction=exact-group.count;
   }
-  if(main)await Promise.all([loadNext(),loadNext()]);
-  else {scene.startOverflow();ending.artUnavailable(lang);}
+  remaining.sort((a,b)=>b.fraction-a.fraction);
+  const spare=cloud.bodies.length-remaining.reduce((n,g)=>n+g.count,0);
+  for(let i=0;i<spare;i++)remaining[i].count++;
+  const deck=shuffle(remaining.flatMap(g=>Array(g.count).fill(g)));
+  cloud.bodies.forEach((body,i)=>{body.group=deck[i];body.pick=Math.random();});
+  await Promise.all(remaining.map(async g=>{
+   while(g.urls.length&&revision===portraitVersion){
+    const image=await loadOne(g);if(image){scene.addVariant(image);g.sprites.push(cloud.sprites.at(-1));}
+   }
+  }));
  }
  function finish(){
   phase='ending';$('talk').hidden=true;$('ending').hidden=false;enableForm(false);
@@ -246,7 +276,7 @@
   if(complete){const canvas=$('landscape');canvas.tabIndex=0;canvas.setAttribute('role','group');canvas.setAttribute('aria-label',WishEnding.copy[lang].stage);canvas.setAttribute('aria-describedby','playHint');canvas.focus({preventScroll:true});}
   setText('endDescription',complete?(s.reflection||WishEnding.reflection(records,wishText,lang,s.leader)):s.analysis_status==='rejected'?s.reply:T().emptyDescription);showPortrait(complete);
   $('wishAgain').hidden=complete;$('traceDetails').hidden=!complete;$('traceDetails').open=true;
-  if(complete){$('landscapeSection').scrollIntoView({block:'start',behavior:scene.reduced?'instant':'smooth'});const delays=scene.release()||[];for(const delay of delays)setTimeout(()=>{if(phase==='ending'&&!document.hidden)sound.play(.5);},delay);setText('sceneState',T().flowing);}
+  if(complete){const delays=scene.release()||[];for(const delay of delays)setTimeout(()=>{if(phase==='ending'&&!document.hidden)sound.play(.5);},delay);setText('sceneState',T().flowing);}
   setText('traceTitle',endingCopy[lang][1]);
   const bars=$('scoreBars');bars.replaceChildren();
   const sorted=s.cumulative?D.taxonomy.map(item=>[item.id,Number(s.cumulative[item.id])||0]):[];

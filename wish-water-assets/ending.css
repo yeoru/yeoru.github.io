@@ -65,3 +65,9 @@ main {--river-width:1100px;--river-gutter:clamp(14px,3.2vw,42px);}
 #musicButton {position:relative;font-size:0;}
 #musicButton::before {content:'♫';font:22px/1 sans-serif;}
 #musicButton[aria-pressed=false]::after {content:'';position:absolute;width:23px;height:2px;background:currentColor;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-50deg);box-shadow:0 1px #101711;}
+
+main > #endDescription {width:min(90%,710px);margin:50px auto 18px;min-height:3.6em;scroll-margin-top:16px;color:rgba(195,225,153,.70);}
+main > #endDescription + #landscapeSection {margin-top:0;}
+#landscapeSection.cue-active canvas {filter:blur(5px);}
+.river-cue {position:absolute;inset:0;display:grid;place-items:center;background:#09120955;color:#e4f6ce;pointer-events:none;}
+.river-cue svg {width:clamp(82px,18vw,172px);height:auto;}

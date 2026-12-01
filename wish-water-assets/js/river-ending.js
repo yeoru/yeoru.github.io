@@ -54,6 +54,7 @@
   }
   async function texture(item) {
     const img = new Image();
+    if(new URL(item.src,location.href).origin!==location.origin)img.crossOrigin='anonymous';
     img.src = item.src;
     await img.decode();
     const image = document.createElement('canvas');

@@ -283,7 +283,7 @@
     const mound=.42+.68*Math.exp(-((x-320)**2)/24000);
     const afloat=water-b.row*8.7*mound*smooth((clock-fallTime)/1.1);
     const anchorY=falling?mix(-25,water,(clock/fallTime)**2):afloat-4+3*Math.sin(b.phase+age*1.5);
-    if(b.lap!==lap){b.dx=b.dy=b.vx=b.vy=0;b.lap=lap;b.wet=false;}
+    if(b.lap!==lap){b.dx=b.dy=b.vx=b.vy=0;b.lap=lap;b.wet=false;b.pick=Math.random();}
     if(!falling&&!b.wet){b.wet=true;if(!this.reduced){b.vy=90;this.splash(x,water,b.speed,.85);}}
     b.enter=1;
     // Each floating body's displaced position survives frames and is pulled back by buoyancy.
@@ -317,7 +317,7 @@
      }
     }
     const key=by*64+bx;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(b);
-    const sprite=cloud.sprites[b.slot%cloud.sprites.length];
+    const pool=b.group?.sprites||cloud.sprites;const sprite=pool[Math.floor((b.pick||0)*pool.length)];
     const size=b.size/Math.max(sprite.width,sprite.height),w=sprite.width*size,h=sprite.height*size;
     g.save();g.imageSmoothingEnabled=true;g.translate(b.x,b.y);
     g.rotate(b.tilt+age*b.spin+b.twist);g.globalAlpha=b.enter*(1-b.row*.037);

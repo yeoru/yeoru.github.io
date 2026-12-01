@@ -1,0 +1,4 @@
+---
+layout: null
+---
+[{% assign first = true %}{% for asset in site.static_files %}{% if asset.path contains '/wish-water-assets/assets/mutations/' %}{% unless first %},{% endunless %}{{ asset.path | jsonify }}{% assign first = false %}{% endif %}{% endfor %}]
