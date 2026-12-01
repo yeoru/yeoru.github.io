@@ -1,30 +1,30 @@
 window.WISH_DAILY_QUESTIONS = [
   {
-    "id": "local_scene",
-    "topic": "동네 풍경",
-    "ko": "네가 사는 곳에 친구가 처음 놀러 오면, 어떤 풍경을 제일 먼저 보여주고 싶어?",
-    "en": "What would you show a friend first on their first visit to where you live?",
-    "de": "Was würdest du jemandem beim ersten Besuch an deinem Wohnort zuerst zeigen?",
-    "ja": "友だちが初めて遊びに来たら、どんな景色を最初に見せたい？",
-    "fr": "Que montrerais-tu en premier à un ami qui vient découvrir ton coin ?"
+    "id": "vulnerable",
+    "topic": "사회적 약자",
+    "ko": "네가 보기에, 지금 네가 사는 사회에서 가장 약한 위치에 놓인 사람은 누구야?",
+    "en": "Who do you think is in the most vulnerable position in the society you live in?",
+    "de": "Wer ist deiner Ansicht nach in deiner Gesellschaft am verletzlichsten?",
+    "ja": "あなたの暮らす社会で、いちばん弱い立場に置かれているのは誰だと思う？",
+    "fr": "À tes yeux, qui se trouve dans la position la plus vulnérable dans ta société ?"
   },
   {
-    "id": "care",
-    "topic": "돌봄의 표현",
-    "ko": "네 주변에서는 지친 사람을 보면 보통 어떤 말이나 행동을 건네?",
-    "en": "When someone looks worn out, what do people around you say or do?",
-    "de": "Was sagen oder tun die Menschen um dich herum, wenn jemand erschöpft wirkt?",
-    "ja": "疲れている人に、周りの人はどんな声をかけたり、何をしたりする？",
-    "fr": "Quand quelqu’un semble épuisé, que font ou disent les gens autour de toi ?"
+    "id": "support",
+    "topic": "도움을 주는 사람",
+    "ko": "그런 처지에 있는 사람이 어려움을 겪을 때, 주변에서 누가 어떻게 돕는 것 같아?",
+    "en": "When someone in that situation is struggling, who seems to help, and how?",
+    "de": "Wenn jemand in dieser Lage in Schwierigkeiten gerät, wer hilft dann und wie?",
+    "ja": "そういう立場の人が困ったとき、周りの誰がどんなふうに助けていると思う？",
+    "fr": "Quand une personne dans cette situation est en difficulté, qui lui vient en aide et comment ?"
   },
   {
-    "id": "envy",
-    "topic": "부러움",
-    "ko": "다른 곳에서 사는 사람의 일상을 보고 ‘나도 저랬으면’ 했던 순간이 있어?",
-    "en": "Have you seen an everyday moment elsewhere and wished you could have that too?",
-    "de": "Gab es im Alltag von Menschen anderswo etwas, das du dir auch gewünscht hast?",
-    "ja": "よその土地の暮らしを見て「自分もあんなふうに」と思ったことはある？",
-    "fr": "As-tu déjà vu ailleurs une petite scène du quotidien que tu aurais aimé vivre aussi ?"
+    "id": "power",
+    "topic": "사회적 힘",
+    "ko": "같은 사회에서 가장 힘이 센 사람은 누구라고 생각해?",
+    "en": "Who do you think holds the most power in that same society?",
+    "de": "Wer hat deiner Meinung nach in derselben Gesellschaft die meiste Macht?",
+    "ja": "同じ社会で、いちばん強い立場にいるのは誰だと思う？",
+    "fr": "Dans cette même société, qui détient le plus de pouvoir, selon toi ?"
   },
   {
     "id": "friction",

@@ -192,7 +192,7 @@
    analysis_status:text?'demo':'missing',cultural_observations:[],...req};records.push(record);
   const declined=/화(?:가|는)?\s*(?:(?:안|별로 안)\s*(?:나|났)|(?:나지|나진)\s*않|(?:났던|났을|난|날|나는|날 만한)\s*(?:일|적|일이|일은|일도|적이|적은|적도)\s*(?:전혀\s*)?없)|(?:not|never|haven.t been|wasn.t|didn.t (?:get|feel))\s+(?:really\s+)?(?:been\s+)?(?:angry|mad)|(?:nicht|nie)\s+wütend|pas\s+(?:en colère|énervé)|腹が立ったこと(?:は|が)?ない|怒って(?:い)?ない/iu.test(text) || (/화가?\s*(?:가\s*)?(?:났|난|나|날)|화나는|분노|짜증|angry|anger|mad\b|wütend|ärger|colère|énerv|腹が立|怒[っらりる]/iu.test(s.question) && /^(?:요즘|최근(?:에)?|딱히|별로|아니[요야]?|그런\s*(?:일|적)[은이]?|전혀|\s)*(?:없(?:어(?:요)?|었어(?:요)?|다)|아니[요야]?|no(?:pe)?|not really|never|nein|non|pas vraiment|いいえ|ない|ありません)[.!。\s]*$/iu.test(text.trim()));
   const smile=window.WISH_SMILE[lang];
-  const switchEmotion=declined&&idx<7&&!records.some(r=>r.question_presented===smile);
+  const switchEmotion=declined&&idx>=2&&idx<7&&!records.some(r=>r.question_presented===smile);
   return {...s,revision:s.revision+1,next_index:final?idx:idx+1,question:final?(text?'':daily[8][lang]):switchEmotion?smile:daily[idx+1][lang],
    cumulative,leader:winner,image:text?C.image(winner,counters)||s.image:s.image,completed:!!(final&&text),final_empty:!!(final&&!text),
    accepted:!!text,reply:text?T().reply:T().missing,instantaneous:v,analysis_status:text?'demo':'missing',flash_image:flash?C.image('DESTR_01',{},'random'):null};
@@ -300,21 +300,23 @@
    if(picture){group.first=picture;pools.set(id,group);remaining.push(group);}
   }));
   await intro;
+  remaining.sort((a,b)=>b.weight-a.weight);
   const main=pools.get(s.leader)||remaining[0];
   if(!main){scene.startOverflow();if(s.leader)ending.artUnavailable(lang);return;}
   scene.startOverflow(main.first);ending.portrait($('pixelPortrait'),main.first,lang);
-  const cloud=scene.overflow,total=remaining.reduce((n,g)=>n+g.weight,0);
-  for(const group of remaining){
-   if(group===main)group.sprites.push(cloud.sprite);
-   else{scene.addVariant(group.first);group.sprites.push(cloud.sprites.at(-1));}
-   const exact=cloud.bodies.length*group.weight/total;group.count=Math.floor(exact);group.fraction=exact-group.count;
+  const cloud=scene.overflow;
+  const variants={id:main.id,sprites:[]};
+  const representative={id:main.id,sprites:[cloud.sprite]};
+  const runners=remaining.filter(group=>group!==main).slice(0,4);
+  const secondary=[];
+  for(const group of runners){
+   scene.addVariant(group.first);group.sprites.push(cloud.sprites.at(-1));secondary.push(group);
   }
-  remaining.sort((a,b)=>b.fraction-a.fraction);
-  const spare=cloud.bodies.length-remaining.reduce((n,g)=>n+g.count,0);
-  for(let i=0;i<spare;i++)remaining[i].count++;
-  const deck=shuffle(remaining.flatMap(g=>Array(g.count).fill(g)));
-  cloud.bodies.forEach((body,i)=>{body.group=deck[i];body.pick=Math.random();});
-  const pendingGroups=remaining.filter(g=>g.urls.length);
+  while(runners.length && secondary.length<4)secondary.push(runners[(secondary.length-runners.length)%runners.length]);
+  const deck=shuffle([...Array(secondary.length?10:14).fill(representative),...Array(6).fill(variants),...secondary]);
+  cloud.bodies.forEach((body,i)=>{body.group=deck[i];});
+  main.sprites=variants.sprites;
+  const pendingGroups=[main,...runners].filter(g=>g.urls.length);
   async function nextVariant(){
    while(pendingGroups.length&&revision===portraitVersion){
     const g=pendingGroups.shift(),image=await loadOne(g);

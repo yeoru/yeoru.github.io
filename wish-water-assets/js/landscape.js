@@ -177,7 +177,7 @@
      body.x=canPass?430+(i*83)%243:52+(i*87)%234;
     }else{
      const pace=1+.32*Math.sin(t*(.44+.13*body.speed)+phase);
-     body.x+=dt*(11+q*21)*body.speed*pace;
+     body.x+=dt*(7+q*12)*body.speed*pace;
      if(!canPass)body.x=Math.min(body.x,stop);
      if(body.x>720+r)body.x=-r;
     }
@@ -220,10 +220,11 @@
    const ctx=mono.getContext('2d');ctx.drawImage(sprite,0,0);
    ctx.globalCompositeOperation='source-atop';ctx.fillStyle='#93a778';ctx.fillRect(0,0,mono.width,mono.height);
    cloud.sprite=sprite;cloud.mono=mono;
-   for(let row=6;row>=0;row--)for(let i=0;i<26;i++){
+   for(let i=0;i<20;i++){
+    const row=(i*3)%7;
     const phase=Math.random()*Math.PI*2;
     cloud.bodies.push({row,phase,slot:cloud.bodies.length,offset:(i+.5)*31+12*Math.sin(phase),
-     speed:33+(6-row)*3+Math.random()*24,size:21+row*.9+Math.random()*18,
+     speed:12+(6-row)*1.3+Math.random()*6,size:21+row*.9+Math.random()*18,
      spin:(Math.random()<.5?-1:1)*(.13+Math.random()*.5),tilt:Math.random()*Math.PI*2,
      dx:0,dy:0,vx:0,vy:0,twist:0,angular:0,cooldown:0,enter:0});
    }
@@ -330,17 +331,20 @@
    const bins=new Map();
    for(const b of cloud.bodies){
     const margin=b.size+10,cycle=(720+2*margin)/b.speed;
-    const elapsed=this.reduced?b.offset/b.speed:age-b.slot*.055;
+    const elapsed=this.reduced?b.offset/b.speed:age-b.slot*1.55;
     if(elapsed<0)continue;
     const lap=Math.floor(elapsed/cycle),clock=elapsed%cycle;
     const sway=b.phase+t*(.58+.009*b.speed);
     // A slow turn changes the path and heading together; the current still carries it downstream.
     const turn=Math.sin(sway*.64+b.phase);
     const glide=Math.cos(sway*.64+b.phase);
-    const x=-margin+clock*b.speed+10*glide+2.3*Math.sin(sway*.72);
+    // Short strokes have independent phases. Only shallow swimmers breach the surface.
+    const pulse=(clock+b.phase*2)%(4.8+b.phase*.65);
+    const stroke=this.reduced||pulse>=.85?0:Math.sin(Math.PI*pulse/.85)**2;
+    const x=-margin+clock*b.speed+8*glide-19*stroke;
     const water=this.surface(x,q,t),depth=Math.max(0,this.bottom(x,q,t)-water);
     const lane=clamp((b.row+.5+.38*Math.sin(sway*.55))/7+.09*turn);
-    const anchorY=water+Math.max(0,depth-b.size*.52)*(.06+.79*lane)+2.1*Math.sin(sway);
+    const anchorY=water+Math.max(0,depth-b.size*.52)*(.06+.79*lane)+2.1*Math.sin(sway)-stroke*(b.row===0?28:5);
     if(b.lap!==lap){b.dx=b.dy=b.vx=b.vy=0;b.lap=lap;b.pick=Math.random();}
     b.enter=1;
     // Each floating body's displaced position survives frames and is pulled back by buoyancy.
@@ -374,7 +378,7 @@
      }
     }
     const key=by*64+bx;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(b);
-    const pool=b.group?.sprites||cloud.sprites;const sprite=pool[Math.floor((b.pick||0)*pool.length)];
+    const pool=b.group?.sprites;const sprite=pool?.[Math.floor((b.pick||0)*pool.length)]||cloud.sprite;
     const size=b.size/Math.max(sprite.width,sprite.height),w=sprite.width*size,h=sprite.height*size;
     const heading=b.tilt+age*b.spin*.48+.13*Math.sin(sway)+.18*glide+b.twist;
     g.save();g.imageSmoothingEnabled=true;g.translate(b.x,b.y);
@@ -425,7 +429,7 @@
   tick(time){if(!document.hidden&&this.inView)this.draw(time);else this.lastTime=time;requestAnimationFrame(this.tick);}
   draw(time){
    const dt=this.lastTime===null?0:clamp((time-this.lastTime)/1000,0,.1);this.lastTime=time;const target=this.targetFlow(time);this.flow=this.reduced?target:mix(this.flow,target,1-Math.exp(-dt*3));
-   const q=this.flow,t=this.reduced?0:time/1000;this.waterTravel+=dt*(4+q*25);const g=this.ctx;g.fillStyle='#060807';g.fillRect(0,0,720,HEIGHT);
+   const q=this.flow,t=this.reduced?0:time/1000;this.waterTravel+=dt*(2+q*10);const g=this.ctx;g.fillStyle='#060807';g.fillRect(0,0,720,HEIGHT);
    for(const s of this.stars){const a=.13+.5*(.5+.5*Math.sin(t*.7+s.p));this.rect(s.x,s.y,s.s,s.s,'#e0ece0',a);if(s.s===2){this.rect(s.x-2,s.y,5,1,'#d2efa2',a*.45);this.rect(s.x,s.y-2,1,5,'#d2efa2',a*.45);}}
    this.drawMoon(time);
    for(let x=0;x<720;x+=5){const y=this.bed(x);this.rect(x,y,5,HEIGHT-y,'#332f26');if(x>this.wetFront)this.rect(x,y,5,1,'#1e2c1b');}
