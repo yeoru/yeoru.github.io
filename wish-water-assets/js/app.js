@@ -35,10 +35,10 @@
   $('flagGrid').replaceChildren(...buttons);$('flagEmpty').hidden=items.length>0;
  }
 
- let lang='ko',s=null,phase='welcome',paused=false,active=0,pauseMs=0,pauseCount=0,last=performance.now(),idleMs=0,activityAt=last,composing=false,pending=null,flashTimer=null;
+ let lang='ko',s=null,phase='welcome',paused=false,active=0,pauseMs=0,pauseCount=0,last=performance.now(),idleMs=0,activityAt=last,composing=false,pending=null;
  let auth=null,history=[],records=[],counters={},flashUsed=false,answers=[],wishText='';
  const T=()=>I[lang],uuid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(16)+'-'+Math.random().toString(16).slice(2);
- const setText=(id,value)=>$(id).textContent=value;
+ function setText(id,value){const el=$(id),text=String(value??'');if(el.textContent!==text)el.textContent=text;}
  function updateMusicButton(){const b=$('musicButton'),t=MUSIC[lang];b.textContent=t[music.playing?1:0];b.setAttribute('aria-pressed',String(music.playing));b.title=music.error?t[2]:'';}
  function countryName(code){if(code==='ZZ')return T().otherCountry;if(lang==='ko'&&D.flags?.[code]?.name_ko)return D.flags[code].name_ko;try{return new Intl.DisplayNames([lang],{type:'region'}).of(code);}catch{return code;}}
  function applyLanguage(){
@@ -63,29 +63,58 @@
  }
  function saveMeta(){if(local)return;try{sessionStorage.setItem('wish-water-session',JSON.stringify({auth,lang,active,pauseMs,pauseCount,pending,answers,wishText}));}catch{/* Storage may be unavailable; in-memory flow still works. */}}
  function clearMeta(){try{sessionStorage.removeItem('wish-water-session');}catch{}}
+ const connecting={ko:'서버에 연결하고 있어요…',en:'Connecting…',de:'Verbindung wird hergestellt…',ja:'接続しています…',fr:'Connexion en cours…'};
+ let configReady=local, starting=false, booting=false;
  async function api(path,body){
-  const options={method:body?'POST':'GET',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(26000)};
-  if(auth){options.headers['X-Session-Id']=auth.session_id;options.headers['X-Session-Token']=auth.session_token;}
-  if(body)options.body=JSON.stringify(body);
-  const response=await fetch(R.apiBase+path,options);if(!response.ok)throw new Error('connection_failed');return response.json();
+  const headers={};
+  if(body)headers['Content-Type']='application/json';
+  if(auth&&path!=='/config'){headers['X-Session-Id']=auth.session_id;headers['X-Session-Token']=auth.session_token;}
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),65000);
+  try{
+   const response=await fetch(R.apiBase+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
+   if(!response.ok){const err=new Error('connection_failed');err.status=response.status;throw err;}
+   return await response.json();
+  }finally{clearTimeout(timer);}
  }
- let configPromise=null,configReady=local;
- function syncConfig(){
-  if(local)return Promise.resolve();
-  if(!configPromise)configPromise=api('/config').then(config=>{
+ async function connect(){
+  if(booting)return;
+  booting=true;ready();$('connectAgain').hidden=true;setText('startError','');
+  setText('connectionStatus',connecting[lang]);
+  try{
+   const config=await api('/config');
    if(!['live','demo'].includes(config.mode))throw new Error('invalid_config');
-   const changed=R.mode!==config.mode;Object.assign(R,{mode:config.mode,contact:config.contact,retentionDays:config.retentionDays});
-   configReady=true;if(!s){applyLanguage();if(changed)$('consent').checked=false;ready();}
-  }).finally(()=>{configPromise=null;});
-  return configPromise;
+   if(R.mode!==config.mode)$('consent').checked=false;
+   Object.assign(R,{mode:config.mode,contact:config.contact,retentionDays:config.retentionDays});
+   applyLanguage();
+   await restore();
+   configReady=true;
+  }catch{
+   configReady=false;
+   setText('startError',T().startError);setText('connectAgain',T().retryButton);$('connectAgain').hidden=false;
+  }finally{booting=false;setText('connectionStatus','');ready();}
  }
- function displayImage(path,label){if(!path)return;const key=label||'STAB_02',paths=D.assets[key]||[],index=paths.findIndex(p=>p===path||p.endsWith('/'+path));scene.setArtwork(index<0?(path.startsWith('assets/')?'wish-water-assets/'+path:path):paths[index],label,D.assetBounds?.[key]?.[Math.max(0,index)]);if(label){const item=D.taxonomy.find(t=>t.id===label);setText('specimenCaption',`desire${item.number}`);}}
+ // The artist's written exclamations are shared across the language versions.
+ const interjection=Object.freeze({
+  DESTR_01:'으윽!', STAB_02:'하...', SENS_03:'오~', BEAU_04:'흐음~',
+  EXPR_05:'후!!', LOVE_06:'뿌~', RECOG_07:'크흠', ACHV_08:'앗싸!',
+  FREE_09:'하아!', BELONG_10:'힛-', POSS_11:'흡!', CTRL_12:'흡!',
+  KNOW_13:'흠?', WELL_14:'캬..', PEACE_15:'호오-', EXPL_16:'하하'
+ });
+ function resolveArtwork(path,label){
+  const key=label||'STAB_02';
+  const paths=D.assets[key]||[];
+  const index=paths.findIndex(src=>src===path||src.endsWith('/'+path));
+  const src=paths[index]||(path.startsWith('assets/')?'wish-water-assets/'+path:path);
+  return {src,bounds:D.assetBounds?.[key]?.[Math.max(0,index)]};
+ }
  function renderState(){
   setText('stoneCount',`${String(s.accepted_count).padStart(2,'0')} / 09`);
   setText('questionStep',`${String(s.next_index+1).padStart(2,'0')} / 09`);setText('contextLabel',countryName(s.country));
   $('questionKind').hidden=s.question_kind!=='followup';setText('questionKind',FOLLOWUP[lang]);
   $('progressDots').replaceChildren(...D.questions.map((q,i)=>{const dot=document.createElement('span');dot.className=answers[i]===true?'answered':answers[i]===false?'skipped':i===s.next_index?'current':'';return dot;}));
-  if(s.image)displayImage(s.image,s.leader);
+  scene.setQuestions(Math.min(D.questions.length,s.next_index+1),s.followups_used||0);
+  setText('specimenCaption',interjection[s.leader]||T().specimen);
  }
  function enableForm(enabled){$('answer').readOnly=!enabled;for(const id of ['sendButton','pauseButton','skipButton'])$(id).disabled=!enabled;}
  function ask(reset=true){
@@ -97,17 +126,20 @@
   $('answer').focus({preventScroll:true});
  }
  async function start(){
+  if(starting||!configReady||!$('consent').checked)return;
+  starting=true;setText('connectionStatus',local?'':connecting[lang]);
   loadBundledSound();music.start();
   $('startButton').disabled=true;setText('startError','');
   try{
    if(local){s={revision:0,next_index:0,question:D.questions[0][lang],accepted_count:0,cumulative:null,leader:null,image:null,completed:false,final_empty:false,locale:lang,country:$('country').value};}
-   else {await syncConfig();if(!$('consent').checked){ready();return;}const response=await api('/session',{country:$('country').value,locale:lang,consent:true,protocol:'adaptive-v4'});auth={session_id:response.session_id,session_token:response.session_token};s=response;}
+   else {const response=await api('/session',{country:$('country').value,locale:lang,consent:true,protocol:'adaptive-v4'});auth={session_id:response.session_id,session_token:response.session_token};s=response;}
    $('language').disabled=true;ask();
-  }catch{setText('startError',T().startError);$('startButton').disabled=false;}
+  }catch{setText('startError',T().startError);}
+  finally{starting=false;setText('connectionStatus','');ready();}
  }
  function localTurn(req){
   const text=req.trigger==='skip'?'':req.text.trim(),idx=s.next_index,final=idx===8,v=text?C.classify(text):null;
-  if(!final&&v)history.push(v);const cumulative=C.combine(history,final?v:null),winner=C.leader(cumulative,s.leader),flash=C.flash(v,flashUsed,final);flashUsed||=flash;
+  if(!final&&v)history.push(v);const cumulative=C.combine(history,final?v:null),winner=C.leader(cumulative,final&&v?C.leader(v,s.leader):s.leader),flash=C.flash(v,flashUsed,final);flashUsed||=flash;
   if(text)s.accepted_count++;
   const record={session_mode:'local_demo',question_id:D.questions[idx].id,question_presented:s.question,country:s.country,ui_language:lang,
    text,instantaneous:v,cumulative,missing_reason:text?null:req.trigger==='skip'?'manual_skip':'timeout_empty',
@@ -126,11 +158,14 @@
    if(oldIdx===8&&result.accepted)wishText=pending.text;
    if(!local)records.push({question_id:D.questions[oldIdx].id,input:pending.text,...result});
    const submittedText=pending.text;
-   if(result.accepted&&result.analysis_status!=='error')scene.addWords(submittedText,result.keywords||[]);
+   if(result.accepted && !result.completed && result.analysis_status!=='error' && result.instantaneous){
+    const type=C.leader(result.instantaneous,result.leader);
+    if(result.instantaneous[type]>0)scene.addInterjection(interjection[type]);
+   }
+   if(result.completed && interjection[result.leader])scene.addInterjection(interjection[result.leader]);
    const removed=result.stone_removed??(result.accepted&&oldKind==='main');
    s=result;if(removed&&s.accepted_count>before&&scene.remove(before)){sound.play();setText('sceneState',s.accepted_count<=5?T().waiting:s.accepted_count<8?T().trickle:T().growing);}else if(result.stone_sound==='tap'){sound.play(.5);}pending=null;setText('reply',result.reply);renderState();
    if(result.completed||result.final_empty)finish();else{ask();if(result.analysis_status==='error'){$('answer').value=submittedText;setText('charCount',`${submittedText.length} / 3000`);pause('paused');setText('statusMessage',T().savedError);}}
-   if(result.flash_image){clearTimeout(flashTimer);displayImage(result.flash_image,'DESTR_01');flashTimer=setTimeout(()=>displayImage(s.image,s.leader),1200);}
    saveMeta();
   }catch{
    phase='error';setText('statusMessage','');setText('retryMessage',T().retry);$('retryBox').hidden=false;saveMeta();
@@ -146,17 +181,51 @@
   transmit();
  }
  function pause(reason){if(phase!=='asking'||paused)return;paused=true;pauseCount++;setText('pauseButton',T().resume);setText('statusMessage',T()[reason]||T().paused);saveMeta();}
+ const endingCopy={
+  ko:['이루어질거에요.','16개 욕망의 비중'],
+  en:['It will come true.','Your sixteen desires'],
+  de:['Er wird in Erfüllung gehen.','Deine sechzehn Wünsche'],
+  ja:['叶いますように。','16の欲望の割合'],
+  fr:['Il se réalisera.','Tes seize désirs']
+ };
+ function showPortrait(complete){
+  const image=$('finalObject');
+  $('wishPortrait').hidden=!complete;
+  setText('wishEcho',complete?wishText:'');
+  setText('wishBlessing',complete&&wishText?endingCopy[lang][0]:'');
+  image.hidden=true;
+  image.removeAttribute('src');
+  if(!complete||!s.leader)return;
+  const item=D.taxonomy.find(type=>type.id===s.leader);
+  if(!item)return;
+  const fallback=D.assets[s.leader]?.[0];
+  const path=s.image||fallback;
+  if(!path)return;
+  const src=resolveArtwork(path,s.leader).src;
+  image.alt='Desire '+item.number;
+  image.onload=()=>{
+   image.hidden=false;
+   const {bounds}=resolveArtwork(image.getAttribute('src'),s.leader);
+   scene.startOverflow(image,bounds);
+  };
+  image.onerror=()=>{
+   if(fallback&&image.getAttribute('src')!==fallback)image.src=fallback;
+   else image.hidden=true;
+  };
+  image.src=src;
+ }
  function finish(){
-  phase='ending';$('talk').hidden=true;$('ending').hidden=false;enableForm(false);clearTimeout(flashTimer);
+  phase='ending';$('talk').hidden=true;$('ending').hidden=false;enableForm(false);
   const complete=s.completed;$('endTitle').innerHTML=complete?T().finalTitle:T().emptyTitle;
-  setText('endDescription',complete?T().finalDescription:s.analysis_status==='rejected'?s.reply:T().emptyDescription);setText('wishEcho',complete?wishText:'');
+  setText('endDescription',complete?T().finalDescription:s.analysis_status==='rejected'?s.reply:T().emptyDescription);showPortrait(complete);
   $('wishAgain').hidden=complete;$('traceDetails').hidden=!complete;$('traceDetails').open=true;
-  if(complete){const delays=scene.release()||[];for(const delay of delays)setTimeout(()=>{if(phase==='ending'&&!document.hidden)sound.play(.5);},delay);setText('sceneState',T().flowing);}
+  if(complete){$('landscapeSection').scrollIntoView({block:'start',behavior:scene.reduced?'instant':'smooth'});const delays=scene.release()||[];for(const delay of delays)setTimeout(()=>{if(phase==='ending'&&!document.hidden)sound.play(.5);},delay);setText('sceneState',T().flowing);}
+  setText('traceTitle',endingCopy[lang][1]);
   const bars=$('scoreBars');bars.replaceChildren();
   const sorted=s.cumulative?D.taxonomy.map(item=>[item.id,Number(s.cumulative[item.id])||0]):[];
   for(const [id,v] of sorted){const row=document.createElement('div');row.className='score-row';const name=document.createElement('span');name.textContent='desire'+D.taxonomy.find(t=>t.id===id).number;if(id===s.leader)row.classList.add('dominant');const track=document.createElement('div');track.className='score-track';const fill=document.createElement('div');fill.className='score-value';fill.style.width=(v*100)+'%';track.append(fill);const percent=document.createElement('span');percent.className='score-number';percent.textContent=(v*100).toFixed(1)+'%';row.append(name,track,percent);bars.append(row);}
   if(!sorted.length)bars.textContent=T().noEvidence;
-  setText('scoreDisclaimer',(lang==='ko'?'전체 대화와 마지막 소원을 함께 반영한 비중입니다. 마지막 소원에 분석 근거가 있으면 50%를 반영합니다. ':'')+(R.mode==='live'?T().disclaimer:T().demoDisclaimer));
+  setText('scoreDisclaimer',(lang==='ko'?'분석 근거가 있는 대화와 마지막 소원의 비중을 보여줍니다. ':'')+(R.mode==='live'?T().disclaimer:T().demoDisclaimer));
   setText('sessionReceipt',auth?`${T().receipt}: ${auth.session_id}`:'');saveMeta();
  }
  const IDLE_LIMIT=60000;
@@ -185,7 +254,7 @@
  // UI bindings keep untrusted participant/model text out of innerHTML.
  $('language').addEventListener('change',applyLanguage);
  $('flagSearch').addEventListener('input',renderFlags);$('changeCountry').addEventListener('click',showCountryGate);$('otherCountryButton').addEventListener('click',()=>chooseCountry('ZZ'));
- function ready(){$('consent').disabled=!configReady;$('startButton').disabled=!(configReady&&$('country').value&&$('consent').checked);}
+ function ready(){$('consent').disabled=!configReady;$('startButton').disabled=!(configReady&&!starting&&$('country').value&&$('consent').checked);}
  $('consent').addEventListener('change',ready);$('startButton').addEventListener('click',start);
  $('answerForm').addEventListener('submit',event=>{event.preventDefault();submit('manual');});
  $('answer').addEventListener('input',()=>{setText('charCount',`${$('answer').value.length} / 3000`);editing();});
@@ -207,13 +276,19 @@
  $('downloadButton').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:D.version,mode:R.mode,session_id:auth?.session_id||'local-preview',country:s.country,language:lang,cumulative:s.cumulative,turns:records},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='wish-water-my-record.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  async function restore(){
   if(local)return;
-  try{const stored=JSON.parse(sessionStorage.getItem('wish-water-session')||'null');if(!stored?.auth)return;auth=stored.auth;lang=stored.lang;$('language').value=lang;applyLanguage();s=await api('/session');records=s.turns||[];answers=stored.answers||[];wishText=stored.wishText||'';active=stored.active||0;pauseMs=stored.pauseMs||0;pauseCount=stored.pauseCount||0;pending=stored.pending;
+  try{const stored=JSON.parse(sessionStorage.getItem('wish-water-session')||'null');if(!stored?.auth)return;auth=stored.auth;lang=stored.lang;$('language').value=lang;applyLanguage();s=await api('/session');records=s.turns||[];answers=stored.answers||[];wishText=stored.wishText||records.slice().reverse().find(turn=>turn.question_id==='wish'&&turn.analysis?.accepted)?.input_redacted||'';active=stored.active||0;pauseMs=stored.pauseMs||0;pauseCount=stored.pauseCount||0;pending=stored.pending;
    $('language').disabled=true;$('countryGate').hidden=true;$('landscapeSection').hidden=false;$('welcome').hidden=true;scene.restore(s.accepted_count,s.completed);
-   if(pending){$('talk').hidden=false;setText('question',s.question);$('answer').value=pending.text;renderState();transmit();}
-   else if(s.completed||s.final_empty){renderState();finish();}else{ask(false);pause('hidden');}
-  }catch{auth=null;clearMeta();}
+   if(s.completed){wishText=wishText||pending?.text||'';pending=null;renderState();finish();}
+   else if(pending){$('talk').hidden=false;setText('question',s.question);$('answer').value=pending.text;renderState();transmit();}
+   else if(s.final_empty){renderState();finish();}else{ask(false);pause('hidden');}
+  }catch(error){
+   auth=null;
+   if(error.status===401||error instanceof SyntaxError){clearMeta();return;}
+   throw error;
+  }
  }
- applyLanguage();ready();displayImage(D.assets.STAB_02[0],null);
- if(local)restore();else syncConfig().then(restore).catch(()=>setText('startError',T().startError));
+ applyLanguage();ready();
+ $('connectAgain').addEventListener('click',connect);
+ if(!local)connect();
  requestAnimationFrame(clock);
 })();

@@ -42,7 +42,21 @@ document.addEventListener('workshop:result',e=>{
  elementKeys.forEach((k,i)=>{const cell=el('div',null,'five-element'),orb=el('span',null,'element-orb');orb.style.background='radial-gradient(circle at 30% 25%, '+elementColors[i].join(', ')+')';cell.append(orb,el('span',elementNames[i]),el('span',p[k]+'%'));row.append(cell);});elementPanel.append(row,el('p',v.five_elements_reason||'','va-meta'),el('p','소원 문장의 오행적 해석 비중','va-meta'));
  const total=elementKeys.reduce((a,k)=>a+p[k],0);if(!total){elementPanel.append(el('p','해석할 단서가 부족합니다.'));return;}
  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
- const colors=Array.from({length:5},(_,i)=>{let sum=[0,0,0];elementKeys.forEach((k,j)=>{const c=rgb(elementColors[j][i%elementColors[j].length]);sum=sum.map((x,n)=>x+c[n]*p[k]/total);});const a=rgb(/^#[0-9a-f]{6}$/i.test(v.colors?.[i]||'')?v.colors[i]:'#808080');return '#'+sum.map((x,n)=>Math.round(x*.65+a[n]*.35).toString(16).padStart(2,'0')).join('');});
+ // Each of the five palette slots spans one fifth of the element distribution.
+ // A small share tints its neighboring pigment instead of disappearing at a cutoff.
+ const colors=Array.from({length:5},(_,slot)=>{
+  const start=slot*total/5,end=(slot+1)*total/5;
+  const pigment=[0,0,0];
+  let left=0;
+  elementKeys.forEach((key,index)=>{
+   const right=left+p[key], overlap=Math.max(0,Math.min(end,right)-Math.max(start,left));
+   const hue=rgb(elementColors[index][slot%elementColors[index].length]);
+   hue.forEach((value,ch)=>pigment[ch]+=value*overlap/(end-start));
+   left=right;
+  });
+  const artwork=rgb(/^#[0-9a-f]{6}$/i.test(v.colors?.[slot]||'')?v.colors[slot]:'#808080');
+  return '#'+pigment.map((value,ch)=>Math.round(.9*value+.1*artwork[ch]).toString(16).padStart(2,'0')).join('');
+ });
  if(typeof window.setFlowPalette==='function')window.setFlowPalette(colors);
 });
 
