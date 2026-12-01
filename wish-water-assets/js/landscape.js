@@ -181,7 +181,7 @@
    }
    if(this.overflow)return;
    const cloud=this.overflow={started:performance.now(),sprites:[],bodies:[],spray:[],rings:[],keys:new Set(),
-    swimmer:{x:340,depth:.4,vx:0,vy:0,facing:1},pointer:null,touchId:null,splashClock:0};
+    swimmer:{x:340,depth:.4,vx:0,vy:0,facing:1},pointer:null,touchId:null,splashClock:0,soil:[],digClock:0};
    this.addVariant(image);
    const mono=document.createElement('canvas'),sprite=cloud.sprites[0];
    mono.width=sprite.width;mono.height=sprite.height;
@@ -204,7 +204,7 @@
     const rect=c.getBoundingClientRect();
     const x=clamp((e.clientX-rect.left)*720/rect.width,10,710);
     const y=(e.clientY-rect.top)*HEIGHT/rect.height,surface=this.surface(x,this.flow);
-    const depth=clamp((y-surface)/Math.max(10,this.bed(x)-surface),0,1);
+    const depth=clamp((y-surface)/Math.max(10,this.bed(x)-surface),0,1+10/Math.max(10,this.bed(x)-surface));
     if(y<surface-12 && !cloud.pointer?.above)this.leap();cloud.pointer={x,depth,above:y<surface-12};
    };
    c.addEventListener('pointerdown',e=>{
@@ -250,7 +250,8 @@
    if(goal){x=clamp((goal.x-p.x)/35,-1,1);y=clamp((goal.depth-p.depth)*4,-1,1);}
    const response=1-Math.exp(-dt*11);
    p.vx=mix(p.vx,x*200,response);p.vy=mix(p.vy,y*2.35,response);
-   p.x=clamp(p.x+p.vx*dt,11,709);p.depth=clamp(p.depth+p.vy*dt,0,1);
+   p.x=clamp(p.x+p.vx*dt,11,709);const depthRange=Math.max(6,this.bed(p.x)-this.surface(p.x,q,t)-5);
+   p.depth=clamp(p.depth+p.vy*dt,0,1+10/depthRange);
    if(Math.abs(p.vx)>5)p.facing=Math.sign(p.vx);
    const water=this.surface(p.x,q,t),deep=Math.max(6,this.bed(p.x)-water-5);
    p.y=water+3+p.depth*deep;p.drive=clamp((Math.abs(p.vx)+Math.abs(p.vy)*37)/170);
@@ -259,18 +260,34 @@
     if(p.air<=0){p.air=0;this.splash(p.x,water,p.vx,1.9);}
    }
    cloud.splashClock=Math.max(0,cloud.splashClock-dt);
-   if(p.drive>.2&&cloud.splashClock<=0){
+   const digging=p.air<=0 && p.y>=this.bed(p.x)-3;
+   cloud.digClock=Math.max(0,cloud.digClock-dt);
+   if(digging && (Math.abs(x)+Math.abs(y)>.04) && cloud.digClock===0 && cloud.soil.length<30){
+    cloud.soil.push({x:p.x+p.facing*10,y:this.bed(p.x),vx:-p.facing*(6+Math.random()*17),vy:-15-Math.random()*23,age:0,r:1.5+Math.random()*2});
+    cloud.digClock=this.reduced?.22:.08;
+   }
+   if(!digging && p.drive>.2&&cloud.splashClock<=0){
     this.splash(p.x+p.facing*8,water+1,p.vx,.45+.55*p.drive);
     cloud.splashClock=.16+.18*p.depth;
    }
    const g=this.ctx;
    g.save();g.translate(p.x,p.y);g.scale(p.facing,1);
+   if(digging)g.globalAlpha=.57;
    const beat=Math.sin(t*4)*1.8;
    g.fillStyle='rgba(3,13,14,.83)';g.beginPath();
    g.moveTo(20,0);g.bezierCurveTo(14,-7,3,-8,-7,-4);
    g.quadraticCurveTo(-16,-2,-23,-6+beat);g.quadraticCurveTo(-20,0,-25,6+beat);
    g.quadraticCurveTo(-17,4,-9,3);g.bezierCurveTo(0,8,14,5,20,0);g.fill();
    g.strokeStyle='rgba(156,195,174,.35)';g.lineWidth=.8;g.beginPath();g.moveTo(-5,-4);g.quadraticCurveTo(6,-7,13,-3);g.stroke();g.restore();
+  }
+  drawSoil(dt){
+   const g=this.ctx,cloud=this.overflow;g.save();
+   for(const grain of cloud.soil){
+    grain.age+=dt;grain.x+=grain.vx*dt;grain.y+=grain.vy*dt;grain.vy+=65*dt;
+    g.globalAlpha=Math.max(0,1-grain.age/.85);g.fillStyle='#998365';
+    g.fillRect(grain.x,grain.y,grain.r*1.4,grain.r);
+   }
+   cloud.soil=cloud.soil.filter(grain=>grain.age<.85);g.restore();
   }
   drawOverflow(q,time,dt){
    const cloud=this.overflow,age=this.reduced?14:(time-cloud.started)/1000-1.5;
@@ -337,6 +354,7 @@
      g.globalAlpha=WATER_OPACITY;g.drawImage(sprite.underwater,-w/2,-h/2,w,h);g.restore();
     }
    }
+   this.drawSoil(dt);
    // Rings and airborne drops cross the foreground even when the river is crowded.
    g.save();g.lineWidth=.85;
    for(const ring of cloud.rings){
