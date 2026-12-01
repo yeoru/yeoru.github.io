@@ -64,25 +64,19 @@
    const head=q<.002?334:Math.min(720,336+travel*(66+q*80));this.wetFront=head;
    g.save();g.imageSmoothingEnabled=true;
    this.waterPath(q,t,head);g.clip();
-   const fill=g.createLinearGradient(0,177,0,258);fill.addColorStop(0,'#64857e');fill.addColorStop(.25,'#254c47');fill.addColorStop(.7,'#12352f');fill.addColorStop(1,'#081e1d');g.fillStyle=fill;g.fillRect(0,174,720,90);
+   const waterColor='#1c403a';g.fillStyle=waterColor;g.fillRect(0,174,720,90);
    // Continuous, subpixel reflection ribbons rather than square particles.
    for(let i=0;i<48;i++){
     const x=(i*53.71+this.waterTravel*(.4+i%5*.08))%720;if(x>head)continue;
     const f=(i*.618)%1,y=mix(this.surface(x,q,t)+1,this.bottom(x,q,t)-1,f),len=9+i%13;
     g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+len*.3,y-.7,x+len*.7,y+.7,x+len,y+.25);
-    g.strokeStyle=i%4===0?'rgba(205,237,224,.24)':'rgba(117,180,167,.17)';g.lineWidth=.45+i%3*.25;g.stroke();
+    g.strokeStyle=i%4===0?'rgba(115,152,140,.19)':'rgba(117,180,167,.17)';g.lineWidth=.45+i%3*.25;g.stroke();
    }
    g.restore();g.save();g.lineCap='round';g.lineJoin='round';
    if(q>.003){
     // The moving rocks occlude this mouth until the existing release opens it.
     const sx=342,sy=this.surface(sx,q,t)+1,ex=444,ey=this.surface(ex,q,t)+2;
     const mouth=g.createRadialGradient(sx,sy,0,sx,sy,8);mouth.addColorStop(0,'rgba(1,7,8,.85)');mouth.addColorStop(1,'rgba(4,13,13,0)');g.fillStyle=mouth;g.beginPath();g.ellipse(sx,sy,8,4,0,0,Math.PI*2);g.fill();
-    // A filled current follows the bed; its width grows with discharge.
-    g.save();this.waterPath(q,t,head);g.clip();g.beginPath();
-    const ribbon=(x)=>this.surface(x,q,t)+1.5+q*(2+Math.sin(x*.045-t*3));
-    for(let x=sx;x<=ex;x+=2){if(x===sx)g.moveTo(x,ribbon(x));else g.lineTo(x,ribbon(x));}
-    for(let x=ex;x>=sx;x-=2)g.lineTo(x,ribbon(x)+1+q*8);
-    g.closePath();g.fillStyle='rgba(112,174,158,.42)';g.fill();g.restore();
     for(let i=0;i<12;i++){
      const p=(t*(.8+q*.6)+i/12)%1,x=ex+(p-.25)*(7+q*15),y=ey-Math.sin(p*Math.PI)*(1+q*(3+i%4))+p*4;
      g.fillStyle=`rgba(205,238,226,${Math.sin(p*Math.PI)*(.12+q*.25)})`;g.beginPath();g.ellipse(x,y,.35+q*.45,.6+q*.8,-.3,0,Math.PI*2);g.fill();
@@ -219,6 +213,10 @@
    const sprite=document.createElement('canvas'),scale=100/Math.max(image.width,image.height);
    sprite.width=Math.max(1,Math.round(image.width*scale));sprite.height=Math.max(1,Math.round(image.height*scale));
    sprite.getContext('2d').drawImage(image,0,0,sprite.width,sprite.height);
+   const tinted=document.createElement('canvas');tinted.width=sprite.width;tinted.height=sprite.height;
+   const ink=tinted.getContext('2d');ink.drawImage(sprite,0,0);
+   ink.globalCompositeOperation='source-atop';ink.fillStyle='#1c403a';ink.fillRect(0,0,tinted.width,tinted.height);
+   sprite.underwater=tinted;
    this.overflow.sprites.push(sprite);
   }
   splash(x,y,vx,force){
@@ -281,8 +279,10 @@
     const x=falling?entry+18*clock:entry+18*fallTime+Math.max(0,clock-fallTime)*b.speed;
     const water=this.surface(x,q,t);
     const mound=.42+.68*Math.exp(-((x-320)**2)/24000);
-    const afloat=water-b.row*8.7*mound*smooth((clock-fallTime)/1.1);
-    const anchorY=falling?mix(-25,water,(clock/fallTime)**2):afloat-4+3*Math.sin(b.phase+age*1.5);
+    const depth=Math.max(0,this.bottom(x,q,t)-water);
+    const immersion=Math.min(depth*.62,b.size*(.15+.22*(1+Math.sin(b.phase))*.5));
+    const afloat=water+immersion-b.row*3.3*mound*smooth((clock-fallTime)/1.1);
+    const anchorY=falling?mix(-25,water,(clock/fallTime)**2):afloat+1.8*Math.sin(b.phase+age*1.5);
     if(b.lap!==lap){b.dx=b.dy=b.vx=b.vy=0;b.lap=lap;b.wet=false;b.pick=Math.random();}
     if(!falling&&!b.wet){b.wet=true;if(!this.reduced){b.vy=90;this.splash(x,water,b.speed,.85);}}
     b.enter=1;
@@ -322,6 +322,12 @@
     g.save();g.imageSmoothingEnabled=true;g.translate(b.x,b.y);
     g.rotate(b.tilt+age*b.spin+b.twist);g.globalAlpha=b.enter*(1-b.row*.037);
     g.drawImage(sprite,-w/2,-h/2,w,h);g.restore();
+    if(!falling && b.y+b.size*.7>water){
+     // Tint only the submerged portion of the texture, preserving transparent margins.
+     g.save();g.beginPath();g.rect(b.x-b.size,water,b.size*2,Math.max(0,this.bottom(b.x,q,t)-water));g.clip();
+     g.translate(b.x,b.y);g.rotate(b.tilt+age*b.spin+b.twist);
+     g.globalAlpha=.63;g.drawImage(sprite.underwater,-w/2,-h/2,w,h);g.restore();
+    }
    }
    // Rings and airborne drops cross the foreground even when the river is crowded.
    g.save();g.lineWidth=.85;
@@ -362,7 +368,7 @@
    const dt=this.lastTime===null?0:clamp((time-this.lastTime)/1000,0,.1);this.lastTime=time;const target=this.targetFlow(time);this.flow=this.reduced?target:mix(this.flow,target,1-Math.exp(-dt*3));
    const q=this.flow,t=this.reduced?0:time/1000;this.waterTravel+=dt*(5+q*87);const g=this.ctx;g.fillStyle='#060807';g.fillRect(0,0,720,300);
    for(const s of this.stars){const a=.13+.5*(.5+.5*Math.sin(t*.7+s.p));this.rect(s.x,s.y,s.s,s.s,'#e0ece0',a);if(s.s===2){this.rect(s.x-2,s.y,5,1,'#d2efa2',a*.45);this.rect(s.x,s.y-2,1,5,'#d2efa2',a*.45);}}
-   for(let x=0;x<720;x+=5){const y=this.bed(x);this.rect(x,y,5,300-y,'#0c140f');this.rect(x,y,5,1,'#1e2c1b');}
+   for(let x=0;x<720;x+=5){const y=this.bed(x);this.rect(x,y,5,300-y,'#0c140f');if(x>this.wetFront)this.rect(x,y,5,1,'#1e2c1b');}
    for(const p of this.pebbles)this.rect(p.x,p.y,p.s+1,p.s,p.c>.78?'#48543b':'#25331f',.65);
    this.drawWater(q,t,time);this.drawSpheres(q,t,time,dt);if(this.overflow)this.drawOverflow(q,time,dt);this.drawWords(q,t,dt);for(let i=8;i>=0;i--)this.rock(this.rocks[i],i,time);
    if(q>.8)for(let j=0;j<15;j++){const x=432+(j*67)%260,y=208+(j*19)%32,a=(.5+.5*Math.sin(t*1.4+j))*(q-.8)*3;this.rect(x,y,1,3,'#caef94',a);this.rect(x-1,y+1,3,1,'#caef94',a);}

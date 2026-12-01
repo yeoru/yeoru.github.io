@@ -74,5 +74,5 @@ if(v.result?.classification_mode==='tentative')content.append(el('p','입력의 
 select.onchange=()=>{limit=Number(select.value);if(last)render(last);};
 document.addEventListener('workshop:result',e=>render(e.detail));
 document.getElementById('wishForm')?.addEventListener('submit',()=>{revision++;last=null;content.replaceChildren();controls.hidden=true;status.hidden=false;status.textContent='소원을 분석하고 있어요…';});
-fetch('/workshop/virus/virus_atlas.json?v=6').then(r=>{if(!r.ok)throw Error();return r.json();}).then(v=>{data=v;if(last)render(last);}).catch(()=>{status.hidden=false;status.textContent='바이러스 목록을 불러오지 못했어요. 배포된 파일 경로를 확인해주세요.';});
+fetch('/workshop/virus/virus_atlas.json?v=teal2').then(r=>{if(!r.ok)throw Error();return r.json();}).then(v=>{data=v;if(last)render(last);}).catch(()=>{status.hidden=false;status.textContent='바이러스 목록을 불러오지 못했어요. 배포된 파일 경로를 확인해주세요.';});
 })();

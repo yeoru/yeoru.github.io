@@ -141,7 +141,7 @@
     byId('virusTitle').textContent=copy[lang].virus;
     try{
       if(!atlas){
-        const response=await fetch('workshop/virus/virus_atlas.json');
+        const response=await fetch('workshop/virus/virus_atlas.json?v=teal2');
         if(!response.ok)throw Error('atlas unavailable');
         atlas=(await response.json()).images;
       }
