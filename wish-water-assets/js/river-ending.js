@@ -134,6 +134,296 @@
     node.className='subtle';byId('pixelPortrait').after(node);
   }
   let atlas=null;
+  const translatedNotes={
+  "DESTR_01": {
+    "en": [
+      "When familiar boundaries give way, another kind of change becomes imaginable.",
+      "Rabies affects the central nervous system. Some infections cause agitation and marked changes in behaviour."
+    ],
+    "de": [
+      "Wenn vertraute Grenzen weichen, werden andere Veränderungen vorstellbar.",
+      "Tollwut betrifft das zentrale Nervensystem. In manchen Fällen treten Unruhe und deutliche Verhaltensänderungen auf."
+    ],
+    "fr": [
+      "Quand les repères vacillent, une autre transformation devient imaginable.",
+      "La rage touche le système nerveux central. Certaines infections entraînent une agitation et des changements de comportement marqués."
+    ],
+    "ja": [
+      "慣れ親しんだ境界が崩れるとき、その隙間に別の変化を思い描く。",
+      "狂犬病ウイルスは中枢神経系に影響し、興奮や目立った行動の変化を伴うことがある。"
+    ]
+  },
+  "STAB_02": {
+    "en": [
+      "A stone holds its place as the river changes around it.",
+      "Anelloviruses are common in humans. Infection can persist for years in the same person. This duration inspired the image of stability."
+    ],
+    "de": [
+      "Ein Stein hält seinen Platz, während das Wasser um ihn herum weiterfließt.",
+      "Anelloviren sind beim Menschen häufig. Eine Infektion kann lange bestehen. Diese Dauer stand für das Bild der Beständigkeit Pate."
+    ],
+    "fr": [
+      "Une pierre garde sa place tandis que le courant change autour d’elle.",
+      "Les anellovirus sont fréquents chez l’être humain. L’infection peut durer longtemps chez une même personne. Cette durée inspire l’image de la stabilité."
+    ],
+    "ja": [
+      "流れが変わっても同じ場所に残る石に、自分の居場所を守る心を重ねる。",
+      "アネロウイルスは人によく見られ、同じ人の体内で感染が長く続くことがある。この長さが「安定」のイメージになった。"
+    ]
+  },
+  "SENS_03": {
+    "en": [
+      "An absent scent reveals how richly we sensed it before.",
+      "After SARS-CoV-2 infection, familiar smells or tastes may fade or change."
+    ],
+    "de": [
+      "Ein fehlender Duft lässt ahnen, wie reich die Wahrnehmung vorher war.",
+      "Nach einer SARS-CoV-2-Infektion können vertraute Gerüche oder Geschmäcker schwächer oder anders erscheinen."
+    ],
+    "fr": [
+      "Un parfum disparu révèle la richesse d’une sensation passée inaperçue.",
+      "Après une infection par le SARS-CoV-2, des odeurs ou des goûts familiers peuvent s’atténuer ou changer."
+    ],
+    "ja": [
+      "匂いや味が消えた場所に、かつて意識しなかった感覚の豊かさが浮かぶ。",
+      "SARS-CoV-2への感染後、慣れた匂いや味が弱くなったり、違って感じられたりすることがある。"
+    ]
+  },
+  "BEAU_04": {
+    "en": [
+      "What harms a flower can look like a beautiful pattern to an observer.",
+      "Some infected tulips develop irregular streaks of colour on their petals."
+    ],
+    "de": [
+      "Was der Blume schadet, kann dem Betrachter als schönes Muster erscheinen.",
+      "Bei manchen infizierten Tulpen entstehen unregelmäßige Farbstreifen auf den Blütenblättern."
+    ],
+    "fr": [
+      "Ce qui abîme une fleur peut sembler un motif fascinant à qui la regarde.",
+      "Certaines tulipes infectées présentent des stries de couleur irrégulières sur leurs pétales."
+    ],
+    "ja": [
+      "花にとっての傷みが、見る人には美しい模様に映る。",
+      "感染したチューリップの一部では、花びらに不規則な色の筋が現れる。"
+    ]
+  },
+  "EXPR_05": {
+    "en": [
+      "A shift in the signal a plant sends can change who comes to it.",
+      "In a tomato study, infection changed the plants’ scent compounds and the plants bumblebees preferred."
+    ],
+    "de": [
+      "Ein verändertes Signal kann andere Besucher anziehen.",
+      "In einem Versuch mit Tomaten veränderten sich nach der Infektion die Duftstoffe der Pflanzen und die Vorlieben der Hummeln."
+    ],
+    "fr": [
+      "Un signal différent peut changer les rencontres d’une plante.",
+      "Dans une étude sur la tomate, l’infection a modifié les composés odorants des plantes et les préférences des bourdons."
+    ],
+    "ja": [
+      "外へ送るしるしが変わると、それに応じる相手との関係も変わる。",
+      "トマトの実験では、感染後に植物の香りの成分が変わり、マルハナバチが好む植物も変わった。"
+    ]
+  },
+  "LOVE_06": {
+    "en": [
+      "The distance between two people closes. I think of wanting to be beside someone.",
+      "Epstein–Barr virus passes between people mainly through saliva."
+    ],
+    "de": [
+      "Der Abstand zwischen zwei Menschen wird kleiner. Darin liegt der Wunsch nach Nähe.",
+      "Das Epstein-Barr-Virus wird vor allem durch Speichel übertragen."
+    ],
+    "fr": [
+      "La distance se réduit. J’y retrouve le désir d’être auprès de quelqu’un.",
+      "Le virus d’Epstein-Barr se transmet principalement par la salive."
+    ],
+    "ja": [
+      "距離が縮まる瞬間に、誰かのそばにいたいという心を重ねる。",
+      "エプスタイン・バーウイルスは主に唾液を介して人から人へ伝わる。"
+    ]
+  },
+  "RECOG_07": {
+    "en": [
+      "Between a mark on the skin and another person’s gaze lies a wish to be accepted.",
+      "Some types of human papillomavirus cause visible skin warts."
+    ],
+    "de": [
+      "Zwischen einem Zeichen auf der Haut und dem Blick anderer liegt der Wunsch nach Anerkennung.",
+      "Einige Typen humaner Papillomviren verursachen sichtbare Hautwarzen."
+    ],
+    "fr": [
+      "Entre une trace sur la peau et le regard d’autrui se dessine le désir d’être accepté.",
+      "Certains types de papillomavirus humains provoquent des verrues visibles sur la peau."
+    ],
+    "ja": [
+      "肌に現れる跡とそれを見るまなざしの間に、受け入れられたい気持ちを思う。",
+      "ヒトパピローマウイルスの一部の型は皮膚に目に見えるいぼを生じさせる。"
+    ]
+  },
+  "ACHV_08": {
+    "en": [
+      "Together, living things endure conditions that one alone could not.",
+      "In a study of a plant–fungus partnership, a virus carried by the fungus helped the plant tolerate high temperatures."
+    ],
+    "de": [
+      "Gemeinsam ertragen Lebewesen Bedingungen, denen eines allein kaum standhielte.",
+      "In einer Studie zu einer Pflanzen-Pilz-Symbiose trug ein Virus des Pilzes zur Hitzetoleranz der Pflanze bei."
+    ],
+    "fr": [
+      "Ensemble, des êtres vivants supportent ce que l’un d’eux ne pourrait endurer seul.",
+      "Dans une étude sur une symbiose entre plante et champignon, un virus du champignon a aidé la plante à supporter la chaleur."
+    ],
+    "ja": [
+      "ひとりでは耐えにくい環境を、別の存在との協力で乗り越える。",
+      "植物と菌類の共生を調べた研究で、菌類が持つウイルスが植物の耐熱性に寄与した。"
+    ]
+  },
+  "FREE_09": {
+    "en": [
+      "As one being’s hold weakens, another gains room to live.",
+      "In some strains of the chestnut blight fungus, infection reduces the fungus’s ability to cause disease."
+    ],
+    "de": [
+      "Verliert ein Wesen an Macht, gewinnt ein anderes Raum zum Leben.",
+      "Bei manchen Stämmen des Kastanienrindenkrebs-Erregers schwächt die Virusinfektion die Fähigkeit, Krankheiten auszulösen."
+    ],
+    "fr": [
+      "Quand l’emprise de l’un diminue, l’autre retrouve un espace où vivre.",
+      "Chez certaines souches du champignon responsable du chancre du châtaignier, l’infection réduit sa capacité à provoquer la maladie."
+    ],
+    "ja": [
+      "ある存在の力が弱まると、別の存在が生きる余地が生まれる。",
+      "クリ胴枯病菌の一部の株では、このウイルスへの感染によって病原性が弱まる。"
+    ]
+  },
+  "BELONG_10": {
+    "en": [
+      "A close bond may protect one being while constraining another.",
+      "In some parasitoid wasps, an ancient virus-derived system contributes to the survival of their offspring."
+    ],
+    "de": [
+      "Eine enge Bindung kann ein Wesen schützen und ein anderes einschränken.",
+      "Bei einigen parasitoiden Wespen trägt ein System viralen Ursprungs zum Überleben der Nachkommen bei."
+    ],
+    "fr": [
+      "Un lien étroit peut protéger un être tout en limitant un autre.",
+      "Chez certaines guêpes parasitoïdes, un ancien système d’origine virale contribue à la survie de la descendance."
+    ],
+    "ja": [
+      "強い結びつきは、ある存在を守ると同時に、別の存在を縛ることもある。",
+      "一部の寄生バチでは、古いウイルスに由来する仕組みが子の生存に寄与している。"
+    ]
+  },
+  "POSS_11": {
+    "en": [
+      "One being keeps a place, and a trace of itself, inside another.",
+      "Human cytomegalovirus can remain latent for a long time and may reactivate."
+    ],
+    "de": [
+      "Ein Wesen bewahrt seinen Platz und seine Spur im Inneren eines anderen.",
+      "Das humane Cytomegalievirus kann lange latent bleiben und später wieder aktiv werden."
+    ],
+    "fr": [
+      "Un être conserve sa place et sa trace au cœur d’un autre.",
+      "Le cytomégalovirus humain peut rester latent longtemps et se réactiver."
+    ],
+    "ja": [
+      "別の存在の内側にとどまり、自らの居場所と痕跡を保ち続ける。",
+      "ヒトサイトメガロウイルスは体内で長く潜伏し、再活性化することがある。"
+    ]
+  },
+  "CTRL_12": {
+    "en": [
+      "A change of state suggests an unseen force guiding the current.",
+      "Phage lambda can remain latent in bacteria or multiply and cause the bacterial cell to burst."
+    ],
+    "de": [
+      "Ein Zustandswechsel lässt eine unsichtbare Kraft erahnen, die den Strom lenkt.",
+      "Der Lambda-Phage kann in Bakterien latent bleiben oder sich vermehren, bis die Bakterienzelle platzt."
+    ],
+    "fr": [
+      "Un changement d’état suggère une force invisible qui oriente le courant.",
+      "Le phage lambda peut rester latent dans une bactérie ou se multiplier et provoquer l’éclatement de la cellule."
+    ],
+    "ja": [
+      "状態が切り替わる仕組みに、見えない力が流れを操る場面を思う。",
+      "ラムダファージは細菌内に潜伏することも、増殖して細菌の細胞を破裂させることもある。"
+    ]
+  },
+  "KNOW_13": {
+    "en": [
+      "When familiar traces disappear, what does it mean to learn a relationship again?",
+      "After measles, the range of antibodies recognising previously encountered pathogens may shrink."
+    ],
+    "de": [
+      "Wenn vertraute Spuren verschwinden, was heißt es dann, eine Beziehung neu zu lernen?",
+      "Nach Masern kann die Vielfalt der Antikörper gegen bereits bekannte Erreger abnehmen."
+    ],
+    "fr": [
+      "Quand des traces familières s’effacent, que signifie réapprendre une relation ?",
+      "Après la rougeole, la diversité des anticorps reconnaissant des agents pathogènes déjà rencontrés peut diminuer."
+    ],
+    "ja": [
+      "積み重ねた跡が消えるとき、関係を学び直すとはどういうことだろう。",
+      "麻疹の後、以前に出会った病原体を認識する抗体の多様性が減ることがある。"
+    ]
+  },
+  "WELL_14": {
+    "en": [
+      "A balance regained through another being suggests how life is sustained in relationship.",
+      "In experiments with germ-free or antibiotic-treated mice, infection restored gut structure and some immune functions."
+    ],
+    "de": [
+      "Ein Gleichgewicht, das mit einem anderen Wesen zurückkehrt, zeigt, wie Beziehungen Leben tragen.",
+      "In Versuchen mit keimfreien oder antibiotisch behandelten Mäusen erholten sich nach der Infektion die Darmstruktur und bestimmte Immunfunktionen."
+    ],
+    "fr": [
+      "Un équilibre retrouvé grâce à un autre être évoque la vie que soutiennent nos relations.",
+      "Chez des souris sans microbiote ou traitées par antibiotiques, l’infection a restauré la structure intestinale et certaines fonctions immunitaires."
+    ],
+    "ja": [
+      "別の存在を通じて均衡が戻る姿に、関係の中で保たれる生命力を見る。",
+      "無菌マウスや抗菌薬を投与したマウスの実験では、感染後に腸の構造と一部の免疫機能が回復した。"
+    ]
+  },
+  "PEACE_15": {
+    "en": [
+      "Defence and coexistence together hold a shifting balance.",
+      "Some crAss-like phages coexist with their bacterial hosts in the gut for long periods."
+    ],
+    "de": [
+      "Abwehr und Zusammenleben halten gemeinsam ein bewegliches Gleichgewicht.",
+      "Einige crAss-ähnliche Phagen leben lange mit ihren Wirtsbakterien im Darm zusammen."
+    ],
+    "fr": [
+      "Défense et coexistence entretiennent ensemble un équilibre mouvant.",
+      "Certains phages apparentés aux crAssphages coexistent longtemps avec leurs bactéries hôtes dans l’intestin."
+    ],
+    "ja": [
+      "防御と共存がともに持続する均衡をつくる。",
+      "crAssphageの仲間には、腸内で宿主細菌と長く共存するものがある。"
+    ]
+  },
+  "EXPL_16": {
+    "en": [
+      "A creature leaves familiar ground, drawn towards an unknown direction.",
+      "Some caterpillars infected with baculoviruses respond differently to light or move to higher places."
+    ],
+    "de": [
+      "Ein Lebewesen verlässt vertrauten Boden und wird in eine unbekannte Richtung gezogen.",
+      "Manche mit Baculoviren infizierte Raupen reagieren anders auf Licht oder wandern an höher gelegene Orte."
+    ],
+    "fr": [
+      "Un être quitte un terrain familier, attiré vers une direction inconnue.",
+      "Certaines chenilles infectées par des baculovirus réagissent autrement à la lumière ou gagnent des endroits plus élevés."
+    ],
+    "ja": [
+      "外の刺激に導かれて慣れた場所を離れ、未知の方向へ向かう。",
+      "バキュロウイルスに感染した幼虫の一部は、光への反応が変わったり、高い場所へ移動したりする。"
+    ]
+  }
+};
   async function viruses(weights,lang,leader) {
     const root=byId('endViruses'),blend=byId('virusBlend'),notes=byId('virusNotes'),status=byId('virusStatus');
     if(!weights||!Object.values(weights).some(v=>Number(v)>0)){root.hidden=true;return;}
@@ -149,7 +439,7 @@
         .sort((a,b)=>b.weight-a.weight||Number(b.v.score_key===leader)-Number(a.v.score_key===leader)||a.v.no-b.v.no).slice(0,2);
       blend.hidden=!selected.length;
       for(const {v,weight} of selected){
-        const title=lang==='ko'?v.virus:v.scientific_name||v.virus;
+        const title=lang==='ko'?v.virus:(v.scientific_name||v.virus).replace(/ 계열/g,'');
         const im=element('img');im.alt=title;im.style.opacity='0.5';
         const folder='workshop/virus/images/';
         const paths=new Set();
@@ -169,8 +459,9 @@
         const details=element('details'),label=element('summary');
         label.append(element('span',title),element('small',(weight*100).toFixed(1)+'%'));
         details.append(label);
-        for(const [heading,body] of [[copy[lang].art,v.interpretation],[copy[lang].science,v.science]])if(body){
-          details.append(element('h3',heading));const p=element('p',body);p.lang='ko';details.append(p);
+        const [art,science]=translatedNotes[v.score_key]?.[lang]||[v.interpretation,v.science];
+        for(const [heading,body] of [[copy[lang].art,art],[copy[lang].science,science]])if(body){
+          details.append(element('h3',heading));const p=element('p',body);p.lang=lang;details.append(p);
         }
         notes.append(details);
       }

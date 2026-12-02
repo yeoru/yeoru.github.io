@@ -370,12 +370,31 @@
     this.splash(p.x+p.facing*8,water+1,p.vx,.45+.55*p.drive);
     cloud.splashClock=.16+.18*p.depth;
    }
+   this.paintFish(p,dt,1,digging);
+   if(!cloud.school){
+    cloud.school=[p,...[.47,.37,.31].map((scale,i)=>({x:p.x-(i+1)*14,y:p.y+8,
+     sizeScale:scale,facing:p.facing,vx:0,vy:0,drive:0,stroke:i*1.6}))];
+   }
+   for(let i=1;i<cloud.school.length;i++){
+    const f=cloud.school[i],lead=cloud.school[i-1];
+    const targetX=clamp(lead.x-lead.facing*(i===1?32:19),10,710);
+    const nextX=mix(f.x,targetX,1-Math.exp(-dt*(2.8-i*.28)));
+    const top=this.surface(nextX,q,t),floor=this.bed(nextX);
+    const targetY=clamp(lead.y+(i===2?-13:9)+Math.sin(t*1.4+i)*3,top+3,Math.max(top+3,floor-3));
+    const nextY=mix(f.y,targetY,1-Math.exp(-dt*2.4));
+    f.vx=dt?(nextX-f.x)/dt:0;f.vy=dt?(nextY-f.y)/(dt*60):0;
+    f.x=nextX;f.y=nextY;f.drive=clamp(Math.hypot(f.vx,f.vy*60)/110);
+    if(Math.abs(f.vx)>4)f.facing=Math.sign(f.vx);
+    this.paintFish(f,dt,f.sizeScale,false);
+   }
+  }
+  paintFish(p,dt,scale,digging){
    const g=this.ctx;
-   g.save();g.translate(p.x,p.y);g.scale(p.facing,1);
+   g.save();g.translate(p.x,p.y);g.scale(p.facing*scale,scale);
    if(digging)g.globalAlpha=.57;
-   p.stroke=(p.stroke||0)+(this.reduced?0:dt*(2.5+10*p.drive));
-   const waist=Math.sin(p.stroke)*(1+2.8*p.drive);
-   const beat=Math.sin(p.stroke-.95)*(1.8+7*p.drive);
+   p.stroke=(p.stroke||0)+(this.reduced?0:dt*(3.6+10*p.drive));
+   const waist=Math.sin(p.stroke)*(1.8+2.8*p.drive);
+   const beat=Math.sin(p.stroke-.95)*(4.5+7*p.drive);
    g.fillStyle='rgba(3,13,14,.83)';g.beginPath();
    g.moveTo(20,0);g.bezierCurveTo(14,-7,3,-8,-7,-4+waist);
    g.quadraticCurveTo(-16,-2+waist,-23,-6+beat);g.quadraticCurveTo(-20,beat*.7,-25,6+beat);
@@ -421,7 +440,7 @@
   drawWishLetters(q,t,dt){
    const cloud=this.overflow,stream=cloud.letters;
    if(!stream?.chars.length)return;
-   const fish=cloud.swimmer,g=this.ctx;
+   const g=this.ctx;
    stream.wait-=dt;
    if(stream.wait<=0 && stream.particles.length<40){
     const depth=.13+Math.random()*.66;
@@ -443,14 +462,16 @@
    }
    g.save();g.font='15px sans-serif';g.fillStyle='#dbedcb';g.textAlign='center';g.textBaseline='middle';
    for(const letter of stream.particles){
-    const dx=letter.x-fish.x,dy=letter.y-fish.y;
     letter.cooldown-=dt;
-    if(letter.cooldown<=0 && dx*dx+dy*dy<26*26){
+    for(const fish of cloud.school){
+    const dx=letter.x-fish.x,dy=letter.y-fish.y,reach=26*(fish.sizeScale||1);
+    if(letter.cooldown<=0 && dx*dx+dy*dy<reach*reach){
      const distance=Math.hypot(dx,dy)||1;
      letter.vx=dx/distance*52+fish.vx*.4;
      letter.vy=dy/distance*58+fish.vy*10;
      letter.angle=dx<0?-.55:.55;
-     letter.cooldown=.65;
+     letter.cooldown=.65;break;
+    }
     }
     letter.x=Math.max(0,letter.x+(letter.speed+letter.vx)*dt);
     const surface=this.surface(letter.x,q,t),bottom=Math.max(surface,this.bottom(letter.x,q,t));
@@ -499,11 +520,14 @@
      }
     }
     this.trackSurface(b,water,dt);
-    if(p.drive>.13&&b.cooldown===0){
+    for(const p of cloud.school){
+     if(b.cooldown>0)break;
+     if(p.drive<=.13)continue;
+     const scale=p.sizeScale||1;
      const dx=b.x-p.x,dy=b.y-p.y,distance=Math.hypot(dx,dy);
-     const reach=26+b.size*.5+9*p.drive;
+     const reach=(26+9*p.drive)*scale+b.size*.5;
      if(distance<reach){
-      const impulse=((1-distance/reach)*115+32)*(p.air>0?2.2:1);
+      const impulse=((1-distance/reach)*115+32)*(p.air>0?2.2:1)*scale;
       b.vx=clamp(b.vx+dx/Math.max(1,distance)*impulse+p.vx*.42,-230,230);
       b.vy=clamp(b.vy-impulse*(.72+p.drive*.5),-225,150);
       b.angular+=clamp((dx+p.vx*.18)*.10,-4.6,4.6);b.cooldown=.36;

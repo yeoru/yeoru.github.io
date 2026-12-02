@@ -71,10 +71,20 @@
   for(const b of $('langIcons').children)b.setAttribute('aria-pressed',String(b.dataset.locale===lang));
   document.documentElement.lang=lang;const t=T();
   setText('residenceLabel',{"ko": "어디서 오셨나요? 사시는 나라에 대해 알려주세요.", "en": "Where are you from? Tell us about the country you live in.", "de": "Woher kommst du? Erzähl uns von dem Land, in dem du lebst.", "ja": "どちらから来ましたか？ 今暮らしている国について教えてください。", "fr": "D’où viens-tu ? Parle-nous du pays où tu vis."}[lang]);
-  for(const id of ['howTime','howPause','howSkip'])setText(id,t[id]);
-  $('introTitle').innerHTML=t.introTitle;$('introDescription').innerHTML=t.introDescription;
+  const ui={
+   ko:['입장하기','다음','대화 진행','답변 시간','닫기','물가의 풍경'],
+   en:['Enter','Next','Conversation progress','Answer time','Close','The riverside'],
+   de:['Eintreten','Weiter','Gesprächsfortschritt','Antwortzeit','Schließen','Die Flusslandschaft'],
+   fr:['Entrer','Suivant','Progression du dialogue','Temps de réponse','Fermer','Au bord de la rivière'],
+   ja:['入場する','次へ','対話の進み具合','回答時間','閉じる','水辺の風景']
+  }[lang];
+  setText('startButton',ui[0]+' ↗');setText('originNext',ui[1]+' ↗');
+  for(const [selector,label] of [['#progressDots',ui[2]],['.water-timer',ui[3]],['#closeAbout',ui[4]],['#landscapeSection',ui[5]],['#landscape',ui[5]]]){
+   document.querySelector(selector).setAttribute('aria-label',label);
+  }
+  if(booting||starting)setText('connectionStatus',connecting[lang]);
   setText('aboutButton',t.about);setText('modeBadge',R.mode==='live'?t.liveBadge:local?t.badge:t.serverBadge);
-  setText('sceneState','');setText('specimenCaption',t.specimen);setText('startButton',t.start);
+  setText('sceneState','');setText('specimenCaption',t.specimen);
   setText('consentLabel',R.mode==='live'?t.consentLabel:t.demoConsent);
   let privacy=local?t.demoPrivacy:R.mode==='demo'?t.serverPrivacy:t.livePrivacy;
   if(!local)privacy+=` ${t.retention}: ${R.retentionDays} ${t.days}.`;
@@ -183,7 +193,7 @@
  async function start(){
   if(starting||!configReady||!$('consent').checked)return;
   if(!local)riverLoading(true);
-  starting=true;setText('connectionStatus',local?'':connecting[lang]);
+  starting=true;$('language').disabled=true;ready();setText('connectionStatus',local?'':connecting[lang]);
   loadBundledSound();music.start();
   $('startButton').disabled=true;setText('startError','');
   try{
@@ -191,7 +201,7 @@
    else {const response=await api('/session',{country:'ZZ',residence:$('residence').value.trim(),locale:lang,consent:true,protocol:'river-v3'});auth={session_id:response.session_id,session_token:response.session_token};s=response;}
    $('language').disabled=true;ask();
   }catch(error){setText('startError',T().startError);offerPreview(error);}
-  finally{riverLoading(false);starting=false;setText('connectionStatus','');ready();}
+  finally{riverLoading(false);starting=false;$('language').disabled=!!s;setText('connectionStatus','');ready();}
  }
  function localTurn(req){
   const text=req.trigger==='skip'?'':req.text.trim(),idx=s.next_index,final=idx===8,v=text?C.classify(text):null;
@@ -562,8 +572,11 @@
  for(const b of $('langIcons').children)b.onclick=()=>{if($('language').disabled)return;$('language').value=b.dataset.locale;applyLanguage();menu.open=false;};
  new MutationObserver(()=>{for(const b of $('langIcons').children)b.disabled=$('language').disabled;}).observe($('language'),{attributes:true,attributeFilter:['disabled']});
  $('language').addEventListener('change',applyLanguage);
- function ready(){$('consent').disabled=!configReady;$('startButton').disabled=!(configReady&&!starting&&$('consent').checked);}
- $('consent').addEventListener('change',ready);$('startButton').addEventListener('click',start);
+ function ready(){$('consent').disabled=!configReady;$('startButton').disabled=!configReady||starting;$('originNext').disabled=!configReady||starting||!$('consent').checked;}
+ $('consent').addEventListener('change',ready);$('startButton').addEventListener('click',()=>{
+  $('startButton').hidden=true;$('originForm').hidden=false;$('residence').focus();
+ });
+ $('originForm').addEventListener('submit',event=>{event.preventDefault();start();});
  $('answerForm').addEventListener('submit',event=>{event.preventDefault();submit('manual');});
  $('answer').addEventListener('input',()=>{setText('charCount',`${$('answer').value.length} / 3000`);editing();});
  $('answer').addEventListener('compositionstart',()=>{composing=true;editing();});
