@@ -53,15 +53,6 @@
  for(const [l,values] of Object.entries({ko:["물이 기다리고 있어","가는 물줄기가 길을 찾아","물살이 점점 커져","물이 흐르고 있어"],en:["THE WATER IS WAITING","A TRICKLE FINDS ITS WAY","THE CURRENT IS GROWING","THE WATER IS FLOWING"],de:["Das Wasser wartet","Ein Rinnsal findet seinen Weg","Die Strömung wird stärker","Das Wasser fließt"]})) ["waiting","trickle","growing","flowing"].forEach((k,i)=>I[l][k]=values[i]);
  let audioLoading=null;
  function loadBundledSound(){sound.unlock();if(!R.stoneAudioUrl||sound.buffer)return Promise.resolve();if(!audioLoading)audioLoading=sound.loadUrl(R.stoneAudioUrl).then(()=>setText('soundStatus',FLAG_COPY[lang].bundled)).catch(()=>{audioLoading=null;setText('soundStatus',FLAG_COPY[lang].audioError);});return audioLoading;}
- function showCountryGate(){if(s)return;$('countryGate').hidden=false;$('landscapeSection').hidden=true;$('welcome').hidden=true;renderFlags();}
- function chooseCountry(code){$('country').value=code;$('countryGate').hidden=true;$('landscapeSection').hidden=false;$('welcome').hidden=false;updateSelectedCountry();ready();loadBundledSound();music.start();$('startButton').focus({preventScroll:true});}
- function updateSelectedCountry(){const code=$('country').value;setText('selectedCountry',code?countryName(code):'');const flag=D.flags?.[code];$('selectedFlag').hidden=!flag;if(flag)$('selectedFlag').src=flag.src;}
- function renderFlags(){
-  const query=$('flagSearch').value.trim().toLocaleLowerCase(lang),items=Object.keys(D.flags||{}).filter(code=>[countryName(code),code,D.flags[code].name_ko,D.flags[code].name_en].some(v=>v?.toLocaleLowerCase(lang).includes(query))).sort((a,b)=>countryName(a).localeCompare(countryName(b),lang));
-  const buttons=items.map(code=>{const button=document.createElement('button');button.type='button';button.className='flag-card';button.setAttribute('aria-label',countryName(code));button.title=countryName(code);button.setAttribute('data-country',code);const img=document.createElement('img');img.src=D.flags[code].src;img.alt='';img.loading='lazy';img.decoding='async';const label=document.createElement('span');label.textContent=countryName(code);button.append(img,label);button.addEventListener('click',()=>chooseCountry(code));return button;});
-  $('flagGrid').replaceChildren(...buttons);$('flagEmpty').hidden=items.length>0;
- }
-
  let lang='ko',s=null,phase='welcome',paused=false,active=0,pauseMs=0,pauseCount=0,last=performance.now(),idleMs=0,activityAt=last,composing=false,pending=null;
  const daily=window.WISH_DAILY_QUESTIONS;
  let auth=null,history=[],records=[],counters={},flashUsed=false,answers=[],wishText='';
@@ -78,9 +69,9 @@
   privacySummary.firstChild.textContent=privacyNames[lang]+' ';privacySummary.setAttribute('aria-label',privacyNames[lang]);
   $('langIcons').setAttribute('aria-label',names[1]);document.querySelector('.menu-color').textContent=names[2];
   for(const b of $('langIcons').children)b.setAttribute('aria-pressed',String(b.dataset.locale===lang));
-  document.documentElement.lang=lang;const t=T(),old=$('country').value;
-  const f=FLAG_COPY[lang];$('flagTitle').innerHTML=f.title;setText('flagHint',f.hint);$('flagSearch').placeholder=f.search;setText('flagSearchLabel',f.search);setText('changeCountry',f.change);setText('flagEmpty',f.empty);setText('otherCountryButton',t.otherCountry);renderFlags();updateSelectedCountry();
-  for(const id of ['countryLabel','countryHint','howTime','howPause','howSkip'])setText(id,t[id]);
+  document.documentElement.lang=lang;const t=T();
+  setText('residenceLabel',{"ko": "어디서 오셨나요? 사시는 나라에 대해 알려주세요.", "en": "Where are you from? Tell us about the country you live in.", "de": "Woher kommst du? Erzähl uns von dem Land, in dem du lebst.", "ja": "どちらから来ましたか？ 今暮らしている国について教えてください。", "fr": "D’où viens-tu ? Parle-nous du pays où tu vis."}[lang]);
+  for(const id of ['howTime','howPause','howSkip'])setText(id,t[id]);
   $('introTitle').innerHTML=t.introTitle;$('introDescription').innerHTML=t.introDescription;
   setText('aboutButton',t.about);setText('modeBadge',R.mode==='live'?t.liveBadge:local?t.badge:t.serverBadge);
   setText('sceneState','');setText('specimenCaption',t.specimen);setText('startButton',t.start);
@@ -123,13 +114,11 @@
   booting=true;$('offlinePreview').hidden=true;ready();$('connectAgain').hidden=true;setText('startError','');
   setText('connectionStatus',connecting[lang]);
   try{
+   const previewTimer=setTimeout(()=>{if(booting)offerPreview({});},4500);
    let config;
-   try{config=await api('/config',null,12000);}
-   catch(error){
-    if(error.status && error.status<500)throw error;
-    setText('connectionStatus',({ko:'서버 응답을 기다리고 있어요. 다시 연결 중…',en:'Still waiting. Reconnecting…',de:'Erneuter Verbindungsversuch…',fr:'Nouvelle tentative de connexion…',ja:'サーバーに再接続中…'})[lang]);
-    offerPreview(error);config=await api('/config',null,55000);
-   }
+   try{
+    config=await api('/config',null,55000);
+   }finally{clearTimeout(previewTimer);}
    if(!['live','demo'].includes(config.mode))throw new Error('invalid_config');
    Object.assign(R,{mode:config.mode,contact:config.contact,retentionDays:config.retentionDays});
    applyLanguage();
@@ -156,7 +145,7 @@
  }
  function renderState(){
   setText('stoneCount',`${String(s.accepted_count).padStart(2,'0')} / 09`);
-  setText('questionStep',`${String(s.next_index+1).padStart(2,'0')} / 09`);setText('contextLabel',countryName(s.country));
+  setText('questionStep',`${String(s.next_index+1).padStart(2,'0')} / 09`);setText('contextLabel',s.country==='ZZ'?'':countryName(s.country));
   $('questionKind').hidden=s.question_kind!=='followup';setText('questionKind',FOLLOWUP[lang]);
   $('progressDots').replaceChildren(...D.questions.map((q,i)=>{const dot=document.createElement('span');dot.className=answers[i]===true?'answered':answers[i]===false?'skipped':i===s.next_index?'current':'';return dot;}));
   scene.setQuestions(Math.min(D.questions.length,s.next_index+1),s.followups_used||0);
@@ -178,8 +167,8 @@
   loadBundledSound();music.start();
   $('startButton').disabled=true;setText('startError','');
   try{
-   if(local){s={question_set:"river-v3",revision:0,next_index:0,question:daily[0][lang].replace('{country}',$('country').value==='ZZ'?'':' ('+countryName($('country').value)+')'),accepted_count:0,cumulative:null,leader:null,image:null,completed:false,final_empty:false,locale:lang,country:$('country').value};}
-   else {const response=await api('/session',{country:$('country').value,locale:lang,consent:true,protocol:'river-v3'});auth={session_id:response.session_id,session_token:response.session_token};s=response;}
+   if(local){s={question_set:"river-v3",revision:0,next_index:0,question:daily[0][lang].replace('{country}',''),accepted_count:0,cumulative:null,leader:null,image:null,completed:false,final_empty:false,locale:lang,country:'ZZ',residence:$('residence').value.trim()};}
+   else {const response=await api('/session',{country:'ZZ',residence:$('residence').value.trim(),locale:lang,consent:true,protocol:'river-v3'});auth={session_id:response.session_id,session_token:response.session_token};s=response;}
    $('language').disabled=true;ask();
   }catch(error){setText('startError',T().startError);offerPreview(error);}
   finally{starting=false;setText('connectionStatus','');ready();}
@@ -209,7 +198,12 @@
     const type=C.leader(result.instantaneous,result.leader);
     if(result.instantaneous[type]>0)scene.addInterjection(interjection[type]);
    }
-   if(result.completed)scene.words=[];
+   if(result.accepted){
+    const sample=pending.text.trim();
+    const term=result.keywords?.find(w=>typeof w==='string' && sample.includes(w))||sample.match(/[\p{L}]{2,16}/u)?.[0];
+    scene.answerPulse(oldIdx===8?'':term?.slice(0,24));
+   }
+   if(result.completed){scene.words=[];scene.waterWords=[];}
    const removed=result.stone_removed??(result.accepted&&oldKind==='main');
    s=result;if(result.accepted&&!result.completed)void warmLeader(result.leader);if(removed&&s.accepted_count>before&&scene.remove(before)){sound.play();setText('sceneState',s.accepted_count<=5?'':s.accepted_count<8?T().trickle:T().growing);}else if(result.stone_sound==='tap'){sound.play(.5);}pending=null;setText('reply',result.reply);renderState();
    if(result.completed||result.final_empty)finish();else{ask();if(result.analysis_status==='error'){$('answer').value=submittedText;setText('charCount',`${submittedText.length} / 3000`);pause('paused');setText('statusMessage',T().savedError);}}
@@ -416,9 +410,32 @@
   }
   await Promise.all([nextVariant(),nextVariant()]);
  }
+ const collectiveText={
+  ko:['함께 흘려보낸 열여섯 욕망','소원을 흘려보낸 사람들 · {n}명','01–16은 욕망 번호예요. 1위 2점 · 2위 1점','집계를 불러오지 못했어요.','다시 보기'],
+  en:['Sixteen desires','People who sent a wish · {n}','Desires 01–16 · First 2 points · Second 1 point','Totals unavailable.','Retry'],
+  de:['Sechzehn Wünsche','Menschen, die einen Wunsch geschickt haben · {n}','Wünsche 01–16 · Platz 1: 2 Punkte · Platz 2: 1 Punkt','Summe nicht verfügbar.','Erneut laden'],
+  fr:['Seize désirs','Personnes ayant envoyé un souhait · {n}','Désirs 01–16 · Premier 2 points · Deuxième 1 point','Total indisponible.','Réessayer'],
+  ja:['みんなの十六の欲望','願いを流した人 · {n}人','01–16は欲望の番号です。1位 2点・2位 1点','集計を読み込めませんでした。','再読み込み']
+ };
+ async function showCollective(){
+  const [title,count,key,error,retry]=collectiveText[lang];
+  $('collective').hidden=false;setText('collectiveTitle',title);setText('collectiveKey',key);
+  $('collectiveRetry').hidden=true;
+  try{
+   const result=await api('/collective');
+   const max=Math.max(1,...Object.values(result.points));
+   $('collectiveBars').replaceChildren(...[...D.taxonomy].sort((a,b)=>a.number-b.number).map(item=>{
+    const n=result.points[item.id]||0,cell=document.createElement('span'),bar=document.createElement('i');
+    cell.setAttribute('role','listitem');cell.setAttribute('aria-label','desire'+item.number+' · '+n);
+    cell.title='desire'+item.number+' · '+n;
+    bar.style.height=(110*n/max)+'px';cell.append(bar,String(item.number).padStart(2,'0'));return cell;
+   }));setText('collectiveCount',count.replace('{n}',result.count));
+  }catch{setText('collectiveCount',error);setText('collectiveRetry',retry);$('collectiveRetry').hidden=false;}
+ }
+ $('collectiveRetry').onclick=showCollective;
  function finish(){
   phase='ending';$('talk').hidden=true;$('ending').hidden=false;enableForm(false);
-  const complete=s.completed;document.querySelector('.specimen-label').hidden=!!complete;
+  const complete=s.completed;if(complete&&!local)void showCollective();document.querySelector('.specimen-label').hidden=!!complete;
   $('endTitle').hidden=complete;
   if(!complete)$('endTitle').innerHTML=T().emptyTitle;
   $('riverFoot').hidden=!complete;
@@ -427,7 +444,7 @@
   if(complete){const canvas=$('landscape');canvas.tabIndex=0;canvas.setAttribute('role','group');canvas.setAttribute('aria-label',WishEnding.copy[lang].stage);canvas.setAttribute('aria-describedby','playHint');canvas.focus({preventScroll:true});}
   $('endDescription').hidden=!!complete;setText('endDescription',complete?'':s.analysis_status==='rejected'?s.reply:T().emptyDescription);showPortrait(complete);
   $('wishAgain').hidden=complete;$('traceDetails').hidden=!complete;$('traceDetails').open=true;
-  if(complete){const delays=scene.release()||[];for(const delay of delays)setTimeout(()=>{if(phase==='ending'&&!document.hidden)sound.play(.5);},delay);setText('sceneState',T().flowing);}
+  if(complete){const delays=scene.release()||[];for(const delay of delays)setTimeout(()=>{if(phase==='ending'&&!document.hidden)sound.play(.5);},delay);setText('sceneState','');}
   setText('traceTitle',endingCopy[lang][1]);
   const bars=$('scoreBars');bars.replaceChildren();
   const sorted=s.cumulative?D.taxonomy.map(item=>[item.id,Number(s.cumulative[item.id])||0]):[];
@@ -466,8 +483,7 @@
  for(const b of $('langIcons').children)b.onclick=()=>{if($('language').disabled)return;$('language').value=b.dataset.locale;applyLanguage();menu.open=false;};
  new MutationObserver(()=>{for(const b of $('langIcons').children)b.disabled=$('language').disabled;}).observe($('language'),{attributes:true,attributeFilter:['disabled']});
  $('language').addEventListener('change',applyLanguage);
- $('flagSearch').addEventListener('input',renderFlags);$('changeCountry').addEventListener('click',showCountryGate);$('otherCountryButton').addEventListener('click',()=>chooseCountry('ZZ'));
- function ready(){$('consent').disabled=!configReady;$('startButton').disabled=!(configReady&&!starting&&$('country').value&&$('consent').checked);}
+ function ready(){$('consent').disabled=!configReady;$('startButton').disabled=!(configReady&&!starting&&$('consent').checked);}
  $('consent').addEventListener('change',ready);$('startButton').addEventListener('click',start);
  $('answerForm').addEventListener('submit',event=>{event.preventDefault();submit('manual');});
  $('answer').addEventListener('input',()=>{setText('charCount',`${$('answer').value.length} / 3000`);editing();});
@@ -490,7 +506,7 @@
  async function restore(){
   if(local)return;
   try{const stored=JSON.parse(sessionStorage.getItem('wish-water-session')||'null');if(!stored?.auth)return;auth=stored.auth;lang=stored.lang;$('language').value=lang;applyLanguage();s=await api('/session');records=s.turns||[];answers=stored.answers||[];wishText=stored.wishText||records.slice().reverse().find(turn=>turn.question_id==='wish'&&turn.analysis?.accepted)?.input_redacted||'';active=stored.active||0;pauseMs=stored.pauseMs||0;pauseCount=stored.pauseCount||0;pending=stored.pending;
-   $('language').disabled=true;$('countryGate').hidden=true;$('landscapeSection').hidden=false;$('welcome').hidden=true;scene.restore(s.accepted_count,s.completed);
+   $('language').disabled=true;$('landscapeSection').hidden=false;$('welcome').hidden=true;scene.restore(s.accepted_count,s.completed);
    if(s.completed){wishText=wishText||pending?.text||'';pending=null;renderState();finish();}
    else if(pending){$('talk').hidden=false;setText('question',s.question);$('answer').value=pending.text;renderState();transmit();}
    else if(s.final_empty){renderState();finish();}else{ask(false);pause('hidden');}

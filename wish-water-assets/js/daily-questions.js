@@ -38,11 +38,11 @@ window.WISH_DAILY_QUESTIONS = [
  {
   "id": "friction",
   "topic": "일상의 불편",
-  "ko": "조금 불편한 점이 무엇이 있을까?",
-  "en": "What feels a little inconvenient to you?",
-  "de": "Was empfindest du als ein wenig umständlich?",
-  "ja": "少し不便だと感じることはある？",
-  "fr": "Qu’est-ce qui te gêne un peu au quotidien ?"
+  "ko": "네가 요즘 살아가는 그 사회에서 불편한 점이 무엇이 있을까?",
+  "en": "What feels uncomfortable in the society you live in these days?",
+  "de": "Was empfindest du in der Gesellschaft, in der du heute lebst, als unangenehm?",
+  "ja": "今あなたが暮らしている社会で、不便や居心地の悪さを感じることはある？",
+  "fr": "Qu’est-ce qui te met mal à l’aise dans la société où tu vis aujourd’hui ?"
  },
  {
   "id": "unsaid",
@@ -65,11 +65,11 @@ window.WISH_DAILY_QUESTIONS = [
  {
   "id": "envy",
   "topic": "부러움",
-  "ko": "다른 곳에서 사는 사람의 일상을 보고 부러웠던 순간이 있어?",
-  "en": "Have you ever envied something about daily life elsewhere?",
-  "de": "Gab es im Alltag von Menschen anderswo etwas, das du beneidet hast?",
-  "ja": "別の土地で暮らす人の日常を見て、うらやましく思ったことはある？",
-  "fr": "As-tu déjà envié un aspect de la vie quotidienne ailleurs ?"
+  "ko": "누군가의 일상이 부러울 땐, 너는 보통 어떻게 행동해?",
+  "en": "When you envy something about someone’s everyday life, what do you usually do?",
+  "de": "Was machst du, wenn du jemanden um etwas im Alltag beneidest?",
+  "ja": "誰かの日常をうらやましく思ったとき、普段はどう行動する？",
+  "fr": "Quand tu envies un aspect du quotidien de quelqu’un, que fais-tu en général ?"
  },
  {
   "id": "wish",
