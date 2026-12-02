@@ -89,34 +89,12 @@
   waterPath(q,t,head){const g=this.ctx;g.beginPath();g.moveTo(0,this.surface(0,q,t));for(let x=0;x<=head;x+=2)g.lineTo(x,Math.min(this.surface(x,q,t),this.bottom(x,q,t)));g.lineTo(head,this.bottom(head,q,t));for(let x=head;x>=0;x-=2)g.lineTo(x,this.bottom(x,q,t));g.closePath();}
   drawWater(q,t,time){
    const g=this.ctx,head=this.wetFront;
-   g.save();g.imageSmoothingEnabled=true;
-   this.waterPath(q,t,head);g.clip();
-   g.fillStyle='rgba(140,211,197,'+WATER_OPACITY+')';g.fillRect(0,174,720,HEIGHT-174);
-   // Continuous, subpixel reflection ribbons rather than square particles.
-   for(let i=0;i<48;i++){
-    const x=(i*53.71+this.waterTravel*(.4+i%5*.08))%720;if(x>head)continue;
-    const f=(i*.618)%1,y=mix(this.surface(x,q,t)+1,this.bottom(x,q,t)-1,f),len=9+i%13;
-    g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+len*.3,y-.7,x+len*.7,y+.7,x+len,y+.25);
-    g.strokeStyle=i%4===0?'rgba(235,246,240,.38)':'rgba(117,180,167,.17)';g.lineWidth=.45+i%3*.25;g.stroke();
-   }
-   g.restore();g.save();g.lineCap='round';g.lineJoin='round';
-   g.beginPath();g.moveTo(0,this.surface(0,q,t));
-   for(let x=2;x<=head;x+=2){const y=this.surface(x,q,t);if(y>=this.bed(x))g.moveTo(x,y);else g.lineTo(x,y);}
-   g.lineWidth=1.2;
-   g.strokeStyle='rgba(153,214,204,.64)';g.stroke();
+   g.save();
+   this.waterPath(q,t,head);
+   g.fillStyle='rgba(140,211,197,'+WATER_OPACITY+')';
+   g.fill();
    if(q>.003 && head>351){
-    // The moving rocks occlude this mouth until the existing release opens it.
-    const sx=350,sy=this.surface(sx,q,t),ex=Math.min(head,525),ey=this.surface(ex,q,t);
-    const width=1.6+q*15,u=(ex-sx)/175;
-    g.save();g.beginPath();g.moveTo(sx,sy);
-    g.quadraticCurveTo((sx+ex)/2,sy,ex,ey);
-    g.lineTo(ex,ey+width*.58);g.quadraticCurveTo((sx+ex)/2,sy+width,sx,sy+width);g.closePath();
-    g.fillStyle='rgba(134,201,191,.38)';g.fill();
-    g.fillStyle='rgba(218,237,231,.55)';
-    for(let k=0;k<15;k++){const f=((t*(.24+.4*q)+k*.618)%1)*u;
-     g.fillRect(sx+175*f,this.surface(sx+175*f,q,t)+width*(.18+.4*((k*.31)%1)),1.6,.8);}
-    g.restore();
-    const mouth=g.createRadialGradient(sx,sy,0,sx,sy,8);mouth.addColorStop(0,'rgba(1,7,8,.85)');mouth.addColorStop(1,'rgba(4,13,13,0)');g.fillStyle=mouth;g.beginPath();g.ellipse(sx,sy,8,4,0,0,Math.PI*2);g.fill();
+    const ex=Math.min(head,525),ey=this.surface(ex,q,t);
     for(let i=0;i<12;i++){
      const p=(t*(.8+q*.6)+i/12)%1,x=ex+(p-.25)*(7+q*15),y=ey-Math.sin(p*Math.PI)*(1+q*(3+i%4))+p*4;
      g.fillStyle=`rgba(205,238,226,${Math.sin(p*Math.PI)*(.12+q*.25)})`;g.beginPath();g.ellipse(x,y,.35+q*.45,.6+q*.8,-.3,0,Math.PI*2);g.fill();
@@ -413,6 +391,62 @@
    }
    cloud.soil=cloud.soil.filter(grain=>grain.age<.85);g.restore();
   }
+  setWishLetters(text){
+   const cloud=this.overflow;
+   if(!cloud || !text || cloud.letters?.text===text)return;
+   const initial='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+   const medial='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+   const final=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+   const chars=[],normalized=text.normalize('NFC');
+   const parts=typeof Intl.Segmenter==='function'
+    ? Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(normalized),part=>part.segment)
+    : Array.from(normalized);
+   for(const part of parts){
+    const code=part.codePointAt(0)-0xac00;
+    if(part.length===1 && code>=0 && code<11172){
+     chars.push(initial[Math.floor(code/588)],medial[Math.floor(code/28)%21]);
+     if(code%28)chars.push(final[code%28]);
+    }else if(part.trim())chars.push(part);
+   }
+   cloud.letters={text,chars,index:0,wait:0,particles:[]};
+  }
+  drawWishLetters(q,t,dt){
+   const cloud=this.overflow,stream=cloud.letters;
+   if(!stream?.chars.length)return;
+   const fish=cloud.swimmer,g=this.ctx;
+   stream.wait-=dt;
+   if(stream.wait<=0 && stream.particles.length<40){
+    const depth=.13+Math.random()*.66;
+    stream.particles.push({char:stream.chars[stream.index],x:2,depth,
+     y:mix(this.surface(2,q,t),this.bottom(2,q,t),depth),vx:0,vy:0,
+     speed:22+Math.random()*9,phase:Math.random()*6.28,cooldown:0,angle:0});
+    stream.index=(stream.index+1)%stream.chars.length;
+    stream.wait=.7+Math.random()*.28;
+   }
+   g.save();g.font='15px sans-serif';g.fillStyle='#dbedcb';g.textAlign='center';g.textBaseline='middle';
+   for(const letter of stream.particles){
+    const dx=letter.x-fish.x,dy=letter.y-fish.y;
+    letter.cooldown-=dt;
+    if(letter.cooldown<=0 && dx*dx+dy*dy<26*26){
+     const distance=Math.hypot(dx,dy)||1;
+     letter.vx=dx/distance*52+fish.vx*.4;
+     letter.vy=dy/distance*58+fish.vy*10;
+     letter.angle=dx<0?-.55:.55;
+     letter.cooldown=.65;
+    }
+    letter.x=Math.max(0,letter.x+(letter.speed+letter.vx)*dt);
+    const surface=this.surface(letter.x,q,t),bottom=Math.max(surface,this.bottom(letter.x,q,t));
+    const target=mix(surface,bottom,letter.depth);
+    letter.y+=((target-letter.y)*2+letter.vy+Math.sin(t+letter.phase)*3)*dt;
+    letter.y=clamp(letter.y,surface,bottom);
+    const decay=Math.exp(-dt*2.8);
+    letter.vx*=decay;letter.vy*=decay;letter.angle*=decay;
+    g.save();g.translate(letter.x,letter.y);
+    g.rotate(letter.angle+.09*Math.sin(t+letter.phase));g.fillText(letter.char,0,0);g.restore();
+   }
+   g.restore();
+   stream.particles=stream.particles.filter(letter=>letter.x<732);
+  }
   drawOverflow(q,time,dt){
    const cloud=this.overflow,age=this.reduced?0:(time-cloud.started)/1000;
    const g=this.ctx,p=cloud.swimmer,t=this.reduced?0:time/1000;
@@ -499,6 +533,7 @@
     }
     if(emerging)g.restore();
    }
+   this.drawWishLetters(q,t,dt);
    this.drawSoil(dt);
    g.save();g.font='500 12px sans-serif';g.textAlign='center';g.textBaseline='bottom';
    g.fillStyle='#e4f1be';g.shadowColor='#07100a';g.shadowBlur=3;
@@ -588,7 +623,6 @@
    }
    this.waterWords=this.waterWords.filter(w=>w.age<4);
    this.drawEdgeGlints(dt);
-   if(q>.8)for(let j=0;j<15;j++){const x=432+(j*67)%260,y=208+(j*19)%32,a=(.5+.5*Math.sin(t*1.4+j))*(q-.8)*3;this.rect(x,y,1,3,'#caef94',a);this.rect(x-1,y+1,3,1,'#caef94',a);}
   }
  }
  root.WishLandscape=WishLandscape;root.WishFlow={ORDER,LEVELS,smooth};

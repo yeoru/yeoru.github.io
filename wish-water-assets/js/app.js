@@ -343,7 +343,9 @@
   await intro;
   remaining.sort((a,b)=>b.weight-a.weight);
   const main=pools.get(s.leader)||remaining[0];
+  if(revision!==portraitVersion)return;
   scene.startOverflow(main?.first);
+  scene.setWishLetters(wishText);
   const visitorSprites=new Map();
   watchAudience(async records=>{
    const numbers=[...new Set(records.map(row=>Number(row.desire_number)))];
