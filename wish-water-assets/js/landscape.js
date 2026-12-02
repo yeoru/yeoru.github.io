@@ -36,7 +36,7 @@
   constructor(canvas){
    this.canvas=canvas;const scale=Math.min(2,window.devicePixelRatio||1);canvas.width=720*scale;canvas.height=HEIGHT*scale;canvas.style.aspectRatio='12 / 7';canvas.style.width='100%';canvas.style.height='auto';canvas.style.imageRendering='auto';this.ctx=canvas.getContext('2d');this.ctx.setTransform(scale,0,0,scale,0,0);this.ctx.imageSmoothingEnabled=false;
    this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;this.removed=new Map();this.releaseAt=null;this.releasePlan=[];this.releaseWaterDelay=0;this.releaseDuration=2800;this.lastTime=null;this.flow=0;this.waterTravel=0;this.flowStartedAt=null;
-   this.words=[];this.spheres=[];this.stage=0;
+   this.surfaceEffects={rings:[],spray:[]};this.words=[];this.spheres=[];this.stage=0;
    let seed=79;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
    this.stars=Array.from({length:105},()=>({x:rand()*720,y:12+rand()*159,s:rand()>.94?2:1,p:rand()*6.28}));
    this.pebbles=Array.from({length:100},()=>({x:rand()*720,y:381+rand()*33,s:1+Math.floor(rand()*3),c:rand()}));
@@ -143,7 +143,7 @@
    const pass=opening>=Math.max(6,b.r-16);
    const stop=303-b.r-12*b.row;
    if(!this.reduced)b.pathX+=dt*(7+q*12)*b.speed*pace;
-   if(!pass)b.pathX=Math.min(b.pathX,stop);
+   if(!pass && (b.rising===undefined || b.pathX<330))b.pathX=Math.min(b.pathX,stop);
    if(b.pathX>720+b.size){b.pathX=-b.size;b.pick=Math.random();}
    const sway=b.phase+t*(.65+.18*b.speed);
    const pulse=(t+b.phase*2)%(5+b.speed);
@@ -194,6 +194,7 @@
    for(const b of this.spheres){
     const pose=this.swim(b,q,t,dt,opening);
     b.x=pose.x;b.y=pose.y;
+    this.trackSurface(b,pose.water,dt);
     g.save();g.translate(b.x,b.y);g.globalAlpha=this.reduced?1:smooth((time-b.born)/570);
     this.drawWireSphere(g,b.r,t*.74*b.speed+b.phase,.30+.22*Math.sin(t*.4+b.phase),1);g.restore();
    }
@@ -206,7 +207,7 @@
     this.drawWireSphere(ctx,27,.6,.24,1);image=tile;
    }
    if(this.overflow)return;
-   const cloud=this.overflow={started:performance.now(),sprites:[],bodies:this.spheres,spray:[],rings:[],keys:new Set(),
+   const cloud=this.overflow={started:performance.now(),sprites:[],visitors:[],sources:[],sourceIndex:0,arrivalIn:0,secondIn:0,bodies:this.spheres,keys:new Set(),
     swimmer:{x:340,depth:.4,vx:0,vy:0,facing:1},pointer:null,touchId:null,splashClock:0,soil:[],digClock:0};
    this.addVariant(image);
    const mono=document.createElement('canvas'),sprite=cloud.sprites[0];
@@ -237,7 +238,7 @@
    c.addEventListener('pointermove',e=>{if(e.pointerId===cloud.touchId)target(e);});
    c.addEventListener('lostpointercapture',()=>{cloud.pointer=null;cloud.touchId=null;});
   }
-  addVariant(image){
+  makeSprite(image){
    const sprite=document.createElement('canvas'),scale=100/Math.max(image.width,image.height);
    sprite.width=Math.max(1,Math.round(image.width*scale));sprite.height=Math.max(1,Math.round(image.height*scale));
    sprite.getContext('2d').drawImage(image,0,0,sprite.width,sprite.height);
@@ -245,22 +246,67 @@
    const ink=tinted.getContext('2d');ink.drawImage(sprite,0,0);
    ink.globalCompositeOperation='source-atop';ink.fillStyle='#1c403a';ink.fillRect(0,0,tinted.width,tinted.height);
    sprite.underwater=tinted;
-   this.overflow.sprites.push(sprite);
+   return sprite;
   }
-  addVisitor(image){
+  addVariant(image){
+   this.overflow.sprites.push(this.makeSprite(image));
+  }
+  setVisitorSources(sources){
    const cloud=this.overflow;
-   if(!cloud||cloud.visitor)return;
-   this.addVariant(image);
-   const body=this.makeBody(4,490+Math.random()*44,Math.random()*Math.PI*2);
-   body.row=4;
-   body.group={sprites:[cloud.sprites.at(-1)]};
+   if(cloud.sources[0]?.tag!==sources[0]?.tag)cloud.sourceIndex=0;
+   cloud.sources=sources;
+   if(!sources.length){cloud.arrivalIn=0;cloud.secondIn=0;}
+  }
+  advanceVisitors(dt){
+   const cloud=this.overflow;
+   if(!cloud.sources.length || dt<=0)return;
+   cloud.arrivalIn-=dt;
+   if(cloud.arrivalIn<=0){
+    this.spawnVisitor();
+    cloud.arrivalIn+=5;
+    cloud.secondIn=Math.random()<.5?1.4:0;
+   }else if(cloud.secondIn>0){
+    cloud.secondIn-=dt;
+    if(cloud.secondIn<=0)this.spawnVisitor();
+   }
+  }
+  spawnVisitor(){
+   const cloud=this.overflow;
+   const source=cloud.sources[cloud.sourceIndex++%cloud.sources.length];
+   if(cloud.visitors.length>=12){
+    const oldest=cloud.visitors.shift();
+    cloud.bodies.splice(cloud.bodies.indexOf(oldest),1);
+   }
+   const last=cloud.visitors.at(-1);
+   let x=455+Math.random()*145;
+   if(last && Math.abs(x-last.pathX)<48)x=x<528?x+76:x-76;
+   const body=this.makeBody(4,x,Math.random()*Math.PI*2);
+   body.row=3+Math.floor(Math.random()*3);
+   body.group={sprites:[source.sprite]};
+   body.word=source.word;
+   body.labelAge=0;
    body.rising=this.reduced?1:0;
-   cloud.visitor=body;
+   cloud.visitors.push(body);
    cloud.bodies.push(body);
   }
-  splash(x,y,vx,force){
-   const cloud=this.overflow;
-   this.onSplash?.(force);
+  trackSurface(body,water,dt){
+   const depth=body.y-water;
+   const last=body.surfaceDepth;
+   body.surfaceDepth=depth;
+   body.rippleRest=Math.max(0,(body.rippleRest||0)-dt);
+   if(last===undefined || dt<=0 || Math.abs(body.x-(body.surfaceX??body.x))>60){
+    body.surfaceX=body.x;return;
+   }
+   body.surfaceX=body.x;
+   const speed=Math.abs(depth-last)/dt;
+   if((depth<0)!==(last<0) && speed>16 && !body.rippleRest && body.x>0 && body.x<720){
+    this.splash(body.x,water,body.vx||0,clamp(speed/100,.35,1.15),false);
+    body.rippleRest=.15;
+   }
+  }
+  splash(x,y,vx,force,audible=true){
+   const cloud=this.surfaceEffects;
+   if(audible)this.onSplash?.(force);
    if(cloud.rings.length>=15)cloud.rings.shift();
    cloud.rings.push({x,y,t:0,force});
    const count=this.reduced?2:Math.round(4+6*force);
@@ -327,19 +373,20 @@
   drawOverflow(q,time,dt){
    const cloud=this.overflow,age=this.reduced?0:(time-cloud.started)/1000;
    const g=this.ctx,p=cloud.swimmer,t=this.reduced?0:time/1000;
+   this.advanceVisitors(dt);
    this.moveShadow(q,t,dt);
    const bins=new Map(),opening=this.gateOpening(time);
-   const ownCount=cloud.bodies.length-(cloud.visitor?1:0);
+   const ownCount=cloud.bodies.length-cloud.visitors.length;
    if(time>=cloud.nextBirth && ownCount<cloud.capacity){
     const i=ownCount;
     let parent=cloud.bodies[(i*17+3)%i];
-    if(parent===cloud.visitor)parent=cloud.bodies[0];
+    if(parent.rising!==undefined)parent=cloud.bodies[0];
     const child=this.makeBody(i,parent.pathX-3,Math.random()*Math.PI*2);
     child.born=time;child.bud=true;child.row=(parent.row+1+i%5)%7;
     cloud.assignGroup?.(child,i);cloud.bodies.push(child);cloud.nextBirth=time+390;
    }
    for(const b of cloud.bodies){
-    const emerging=b===cloud.visitor && b.rising<1;
+    const emerging=b.rising!==undefined && b.rising<1;
     if(emerging)b.rising=Math.min(1,b.rising+dt/5);
     const {x,y:anchorY,water,sway}=this.swim(b,q,t,emerging?dt*b.rising:dt,opening);
     const glide=Math.cos(sway*.64+b.phase);
@@ -356,6 +403,7 @@
       cloud.soil.push({x:b.x+(Math.random()-.5)*b.r,y:this.bed(b.x),vx:(Math.random()-.5)*14,vy:-10-Math.random()*14,age:0,r:1+Math.random()});
      }
     }
+    this.trackSurface(b,water,dt);
     if(p.drive>.13&&b.cooldown===0){
      const dx=b.x-p.x,dy=b.y-p.y,distance=Math.hypot(dx,dy);
      const reach=26+b.size*.5+9*p.drive;
@@ -407,6 +455,18 @@
     if(emerging)g.restore();
    }
    this.drawSoil(dt);
+   g.save();g.font='600 16px sans-serif';g.textAlign='center';g.textBaseline='bottom';
+   g.fillStyle='#e4f1be';g.shadowColor='#07100a';g.shadowBlur=3;
+   for(const b of cloud.visitors){
+    if(b.rising<.26 || b.labelAge>=3.6)continue;
+    b.labelAge+=dt;
+    g.globalAlpha=1-smooth((b.labelAge-2.4)/1.2);
+    g.fillText(b.word,clamp(b.x,22,698),b.y-b.r-4);
+   }
+   g.restore();
+  }
+  drawSplashes(dt){
+   const cloud=this.surfaceEffects,g=this.ctx;
    // Rings and airborne drops cross the foreground even when the river is crowded.
    g.save();g.lineWidth=.85;
    for(const ring of cloud.rings){
@@ -449,7 +509,7 @@
    this.drawMoon(time);
    for(let x=0;x<720;x+=5){const y=this.bed(x);this.rect(x,y,5,HEIGHT-y,'#332f26');if(x>this.wetFront)this.rect(x,y,5,1,'#1e2c1b');}
    for(const p of this.pebbles)this.rect(p.x,p.y,p.s+1,p.s,p.c>.78?'#48543b':'#25331f',.65);
-   this.drawWater(q,t,time);this.drawSpheres(q,t,time,dt);if(this.overflow)this.drawOverflow(q,time,dt);this.drawWords(q,t,dt);for(let i=8;i>=0;i--)this.rock(this.rocks[i],i,time);
+   this.drawWater(q,t,time);this.drawSpheres(q,t,time,dt);if(this.overflow)this.drawOverflow(q,time,dt);this.drawSplashes(dt);this.drawWords(q,t,dt);for(let i=8;i>=0;i--)this.rock(this.rocks[i],i,time);
    if(q>.8)for(let j=0;j<15;j++){const x=432+(j*67)%260,y=208+(j*19)%32,a=(.5+.5*Math.sin(t*1.4+j))*(q-.8)*3;this.rect(x,y,1,3,'#caef94',a);this.rect(x-1,y+1,3,1,'#caef94',a);}
   }
  }

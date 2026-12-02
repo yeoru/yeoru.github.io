@@ -261,6 +261,55 @@
   }finally{warming=false;}
  }
  let portraitVersion=0;
+ const audienceCopy={
+  ko:['다른 관객의 물결을 기다리고 있어요.','다른 관객의 물결','기록 연결을 다시 시도하고 있어요.','객체 이미지를 다시 불러오고 있어요.','참여 기록 연결이 만료됐어요.','저장 없이 체험 중이에요.'],
+  en:['Waiting for another visitor’s ripple.','Another visitor’s ripple','Reconnecting to the records…','Retrying the image…','The session connection has expired.','Preview without saving.'],
+  de:['Warten auf die Welle eines anderen Gastes.','Die Welle eines anderen Gastes','Verbindung wird erneut versucht…','Das Bild wird erneut geladen…','Die Sitzung ist abgelaufen.','Vorschau ohne Speicherung.'],
+  fr:['En attendant la vague d’une autre personne.','La vague d’une autre personne','Reconnexion aux traces…','Nouvel essai de chargement de l’image…','La session a expiré.','Aperçu sans enregistrement.'],
+  ja:['ほかの人の波紋を待っています。','ほかの人の波紋','記録に再接続しています。','画像を再度読み込んでいます。','参加記録との接続が切れました。','保存せずに体験中です。']
+ };
+ let stopAudience=()=>{};
+ function watchAudience(updateSources,revision){
+  stopAudience();
+  const label=$('audienceStatus'),messages=audienceCopy[lang];
+  function report(index,number){
+   label.hidden=false;
+   label.textContent=messages[index]+(number?' · desire'+number:'');
+  }
+  if(local){report(5);return;}
+  let timer,busy=false,stopped=false,delay=15000;
+  const active=()=>!stopped&&revision===portraitVersion&&phase==='ending';
+  const wake=()=>{if(!document.hidden)void check();};
+  stopAudience=()=>{
+   stopped=true;clearTimeout(timer);
+   document.removeEventListener('visibilitychange',wake);
+   window.removeEventListener('online',wake);
+  };
+  async function check(){
+   if(!active()||busy||document.hidden)return;
+   clearTimeout(timer);busy=true;
+   try{
+    const result=await api('/previous-desire?scope=latest&recent=1',null,25000);
+    if(!active())return;
+    const records=result.recent||(result.desire_number?[result]:[]);
+    const number=await updateSources(records);
+    if(!active())return;
+    if(number)report(1,number);
+    else report(records.length?3:0);
+    delay=15000;
+   }catch(error){
+    if(!active())return;
+    if(error.status===401){report(4);stopAudience();return;}
+    report(2);delay=Math.min(60000,delay*1.5);
+   }finally{
+    busy=false;
+    if(active()&&!document.hidden)timer=setTimeout(check,delay);
+   }
+  }
+  document.addEventListener('visibilitychange',wake);
+  window.addEventListener('online',wake);
+  void check();
+ }
  async function showPortrait(complete){
   const revision=++portraitVersion;
   const ending=window.WishEnding;
@@ -280,7 +329,6 @@
   };
   void prepareSplash();
   const intro=reveal();
-  const previous=local?null:api('/previous-desire',null,9000).catch(()=>null);
   const [files,server]=await catalogs();
   const pools=new Map(), remaining=[];
   function shuffle(items){for(let i=items.length-1;i>0;i--){const n=Math.floor(Math.random()*(i+1));[items[i],items[n]]=[items[n],items[i]];}return items;}
@@ -302,14 +350,26 @@
   remaining.sort((a,b)=>b.weight-a.weight);
   const main=pools.get(s.leader)||remaining[0];
   scene.startOverflow(main?.first);
-  async function joinPrevious(){
-   const response=await previous;
-   const type=D.taxonomy.find(item=>item.number===response?.desire_number);
-   if(!type||revision!==portraitVersion)return;
-   const image=pools.get(type.id)?.first||await loadOne({urls:shuffle(candidatesFor(type.id,files,server))});
-   if(image&&revision===portraitVersion)scene.addVisitor(image);
-  }
-  void joinPrevious();
+  const visitorSprites=new Map();
+  watchAudience(async records=>{
+   const numbers=[...new Set(records.map(row=>Number(row.desire_number)))];
+   await Promise.all(numbers.map(async number=>{
+    if(visitorSprites.has(number))return;
+    const type=D.taxonomy.find(item=>Number(item.number)===number);
+    if(!type)return;
+    const image=pools.get(type.id)?.first||await loadOne({urls:shuffle(candidatesFor(type.id,files,server))});
+    if(image && revision===portraitVersion){
+     visitorSprites.set(number,{sprite:scene.makeSprite(image),word:interjection[type.id]});
+    }
+   }));
+   if(revision!==portraitVersion)return;
+   const sources=records.filter(row=>visitorSprites.has(Number(row.desire_number))).map(row=>({
+    ...visitorSprites.get(Number(row.desire_number)),tag:row.trace_tag||'legacy-'+row.desire_number,
+    number:Number(row.desire_number)
+   }));
+   scene.setVisitorSources(sources);
+   return sources[0]?.number;
+  },revision);
   if(!main){if(s.leader)ending.artUnavailable(lang);return;}
   ending.portrait($('pixelPortrait'),main.first,lang);
   const cloud=scene.overflow;
