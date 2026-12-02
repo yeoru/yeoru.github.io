@@ -479,13 +479,13 @@
   drawEdgeGlints(dt){
    if(!this.edgeGlints.length)return;
    const g=this.ctx;
-   g.save();g.fillStyle='#fff';g.shadowColor='#fff';g.shadowBlur=4;
+   g.save();g.fillStyle='#fff';g.shadowColor='#fff';g.shadowBlur=12;
    for(const glint of this.edgeGlints){
     glint.age+=dt;
     const fade=1-clamp(glint.age/.4);
     g.globalAlpha=fade*(this.reduced?.32:.68);
-    g.fillRect(718.5,glint.y-6*fade,1.5,12*fade);
-    g.fillRect(720-4*fade,glint.y,4*fade,1);
+    g.fillRect(715.5,glint.y-18*fade,4.5,36*fade);
+    g.fillRect(720-12*fade,glint.y,12*fade,3);
    }
    g.restore();this.edgeGlints=this.edgeGlints.filter(glint=>glint.age<.4);
   }
