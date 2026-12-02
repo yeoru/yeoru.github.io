@@ -391,9 +391,7 @@
    }
    cloud.soil=cloud.soil.filter(grain=>grain.age<.85);g.restore();
   }
-  setWishLetters(text){
-   const cloud=this.overflow;
-   if(!cloud || !text || cloud.letters?.text===text)return;
+  wishGlyphs(text){
    const initial='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
    const medial='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
    const final=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
@@ -408,7 +406,17 @@
      if(code%28)chars.push(final[code%28]);
     }else if(part.trim())chars.push(part);
    }
-   cloud.letters={text,chars,index:0,wait:0,particles:[]};
+   return chars;
+  }
+  setWishLetters(text){
+   const cloud=this.overflow;
+   if(!cloud || !text || cloud.letters?.text===text)return;
+   cloud.letters={text,chars:this.wishGlyphs(text),index:0,wait:0,particles:[],peerWords:[],pending:[],credit:0};
+  }
+  setPeerWords(words){
+   const stream=this.overflow?.letters;
+   if(stream)stream.peerWords=[...new Set(words.filter(w=>typeof w==='string' && w.trim()))].map(w=>this.wishGlyphs(w));
+
   }
   drawWishLetters(q,t,dt){
    const cloud=this.overflow,stream=cloud.letters;
@@ -417,10 +425,20 @@
    stream.wait-=dt;
    if(stream.wait<=0 && stream.particles.length<40){
     const depth=.13+Math.random()*.66;
-    stream.particles.push({char:stream.chars[stream.index],x:2,depth,
+    // Save one guest glyph of credit per five personal glyphs. Emit intact word bursts.
+    if(!stream.pending.length && stream.peerWords.length && stream.credit>=1){
+     const word=stream.peerWords[Math.floor(Math.random()*stream.peerWords.length)];
+     if(stream.credit+1e-6>=word.length)stream.pending=word.slice();
+    }
+    let char;
+    if(stream.pending.length){char=stream.pending.shift();stream.credit-=1;}
+    else{
+     char=stream.chars[stream.index];stream.index=(stream.index+1)%stream.chars.length;
+     if(stream.peerWords.length)stream.credit=Math.min(60,stream.credit+.2);
+    }
+    stream.particles.push({char,alpha:.1+Math.random()*.7,x:2,depth,
      y:mix(this.surface(2,q,t),this.bottom(2,q,t),depth),vx:0,vy:0,
      speed:22+Math.random()*9,phase:Math.random()*6.28,cooldown:0,angle:0});
-    stream.index=(stream.index+1)%stream.chars.length;
     stream.wait=.7+Math.random()*.28;
    }
    g.save();g.font='15px sans-serif';g.fillStyle='#dbedcb';g.textAlign='center';g.textBaseline='middle';
@@ -441,7 +459,7 @@
     letter.y=clamp(letter.y,surface,bottom);
     const decay=Math.exp(-dt*2.8);
     letter.vx*=decay;letter.vy*=decay;letter.angle*=decay;
-    g.save();g.translate(letter.x,letter.y);
+    g.save();g.globalAlpha=letter.alpha;g.translate(letter.x,letter.y);
     g.rotate(letter.angle+.09*Math.sin(t+letter.phase));g.fillText(letter.char,0,0);g.restore();
    }
    g.restore();

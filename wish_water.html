@@ -6,11 +6,18 @@
  <title>Wish Water · Yang Yeongju</title><link rel="stylesheet" href="wish-water-assets/styles.css?v=20261016v6">
 <style>html#wish-water-page{--bg:#000!important;background:#000!important;color-scheme:dark;min-height:100%}html#wish-water-page body{background:#000!important;min-height:100vh;min-height:100dvh;margin:0}</style>
 <link rel="stylesheet" href="nationality.css?v=20261108"><link rel="stylesheet" href="wish-water-assets/ritual.css?v=20261108v3"><link rel="stylesheet" href="wish-water-assets/ending.css?v=continuum1"><style>
-#collective{margin:3rem auto 1rem;max-width:54rem}
+#collective{margin:clamp(4.5rem,10vw,7rem) auto 2rem;max-width:54rem;border-block:1px solid #35433a}
+#collective summary{padding:1.2rem 0;cursor:pointer;font-family:inherit;font-size:18px;font-weight:500;line-height:1.55}
+#collectiveBars{margin:1rem 0}
+#collectiveKey{display:block;margin:.7rem 0 1.4rem}
 #collectiveBars{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:clamp(1px,.5vw,6px);border-top:1px solid #819988;padding-top:2px;min-height:132px}
 #collectiveBars span{display:flex;flex-direction:column;align-items:center;color:#c0d4c2;font:11px monospace}
 #collectiveBars i{width:72%;background:linear-gradient(#98ada0,#547a72);margin-bottom:4px}
 #collectiveKey{color:#a5b3aa}
+#landscapeSection{position:relative}
+#riverLoading:not([hidden]){position:absolute;inset:0;z-index:8;display:grid;align-content:center;justify-items:center;gap:.5rem;background:rgba(9,18,17,.42);color:#deebcf;text-align:center;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#landscapeSection.is-loading canvas{filter:blur(3px)}
+#riverLoading small{font-size:.78rem;color:#c1d1be}
 </style></head>
 <body>
  <details id="waterMenu"><summary aria-label="메뉴">☰</summary><div class="menu-panel">
@@ -18,7 +25,8 @@
  <span id="modeBadge"></span><select id="language" hidden><option value="ko">ko</option><option value="en">en</option><option value="de">de</option><option value="fr">fr</option><option value="ja">ja</option></select><div id="langIcons" role="group"><button type="button" data-locale="ko" lang="ko" aria-label="한국어" title="한국어">한</button><button type="button" data-locale="en" lang="en" aria-label="English" title="English">EN</button><button type="button" data-locale="de" lang="de" aria-label="Deutsch" title="Deutsch">DE</button><button type="button" data-locale="fr" lang="fr" aria-label="Français" title="Français">FR</button><button type="button" data-locale="ja" lang="ja" aria-label="日本語" title="日本語">日</button></div><div class="menu-actions"><button id="musicButton" type="button"></button><button id="aboutButton" type="button"></button></div><a class="menu-color" href="color.html">색깔찾기</a></div></details>
  <main>
 
-  <section id="landscapeSection" class="landscape" aria-label="별빛 아래 돌탑에 막혀 있는 물길">
+  <section id="landscapeSection" class="landscape is-loading" aria-label="별빛 아래 돌탑에 막혀 있는 물길">
+   <div id="riverLoading"><span id="riverLoadLabel" role="status">로딩 중…</span><small id="riverLoadTime">예상 약 5~15초</small></div>
    <canvas id="landscape" width="720" height="420" role="img" aria-label="질문마다 연두색 다면체가 강 위에 떠오르고 마지막 소원에서 색을 띤 변이 이미지로 바뀌는 풍경"></canvas>
    <div class="specimen-label"><span class="pulse-dot"></span><span id="specimenCaption" aria-live="polite">아직 이름 없는 물결</span></div>
    <div class="scene-coordinate" aria-hidden="true">FIELD NOTES<br>16 DESIRES / ONE CURRENT</div>
@@ -59,16 +67,16 @@
     <figcaption><blockquote id="wishEcho" class="wish-echo"></blockquote><small id="wishBlessing"></small></figcaption>
    </figure><button id="wishAgain" class="primary" hidden>소원을 다시 놓기 ↗</button><details id="traceDetails" open><summary id="traceTitle">남겨진 마음의 흔적</summary><div id="scoreBars"></div><p id="audienceStatus" class="subtle" role="status" hidden></p><p id="scoreDisclaimer" class="subtle"></p></details><div class="end-actions"><button id="downloadButton" class="text-button">내 기록 내려받기</button><button id="restartButton" class="text-button">새로운 물길</button></div><p id="sessionReceipt" class="subtle"></p>
    <section id="endViruses" hidden aria-labelledby="virusTitle"><h2 id="virusTitle"></h2><p id="virusStatus" role="status" hidden></p><div class="virus-layout"><div id="virusBlend" hidden></div><div id="virusNotes"></div></div></section>
-   <section id="collective" hidden><h2 id="collectiveTitle"></h2><p id="collectiveCount" aria-live="polite"></p><div id="collectiveBars" role="list"></div><small id="collectiveKey"></small><button id="collectiveRetry" type="button" hidden></button></section>
+   <details id="collective" hidden><summary><span id="collectiveCount" aria-live="polite"></span></summary><div id="collectiveBars" role="list"></div><small id="collectiveKey" lang="en">desire1–16 · 1st 2 pts · 2nd 1 pt</small><button id="collectiveRetry" type="button" hidden></button></details>
   </section>
  </main>
  <footer><span>WISH WATER <i>by</i> YANG YEONGJU</span><span id="footerNote">각자의 이야기가 만나는 물길.</span></footer>
  <dialog id="aboutDialog"><button id="closeAbout" class="close-button" aria-label="Close">×</button><div class="eyebrow">ABOUT THIS WORK</div><h2 id="aboutTitle">물 속 다양한 이야기가 필요해.</h2><p id="aboutText"></p><p id="aboutTechnical" class="subtle"></p><p id="aboutContact" class="subtle"></p><div class="sound-settings"><label><input id="soundEnabled" type="checkbox" checked> <span id="soundLabel">돌 소리 켜기</span></label><p id="soundStatus" class="subtle">임시 합성 돌 소리</p><label class="audio-file-label" for="stoneAudioFile" id="audioFileLabel">내 돌 소리 파일 선택</label><input id="stoneAudioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac"><p id="audioHint" class="subtle">파일은 이 기기에서만 사용해요. 임의 구간을 0.5초·1초·2초로 재생합니다.</p><button id="testSound" type="button" class="text-button">소리 들어보기</button></div></dialog>
- <script src="wish-water-assets/runtime.js"></script><script src="wish-water-assets/js/data.js?v=20261108v3"></script><script src="wish-water-assets/js/core.js?v=culture2"></script><script src="wish-water-assets/js/landscape.js?v=jamo1"></script><script src="wish-water-assets/js/sound.js?v=20261016v6"></script><script src="wish-water-assets/js/locales-extra.js?v=20261016v6"></script>
+ <script src="wish-water-assets/runtime.js"></script><script src="wish-water-assets/js/data.js?v=20261108v3"></script><script src="wish-water-assets/js/core.js?v=culture2"></script><script src="wish-water-assets/js/landscape.js?v=wishmist1"></script><script src="wish-water-assets/js/sound.js?v=20261016v6"></script><script src="wish-water-assets/js/locales-extra.js?v=20261016v6"></script>
 <script src="wish-water-assets/js/daily-questions.js?v=tide1"></script>
 <script src="wish-water-assets/js/mutation-counts.js?v=20261201-weighted"></script>
 <script src="wish-water-assets/js/river-ending.js?v=audience1"></script>
-<script src="wish-water-assets/js/app.js?v=jamo1"></script>
+<script src="wish-water-assets/js/app.js?v=palette1"></script>
 <script>
 (function () {
   "use strict";

@@ -92,6 +92,25 @@
  function clearMeta(){try{sessionStorage.removeItem('wish-water-session');}catch{}}
  const connecting={ko:'서버에 연결하고 있어요…',en:'Connecting…',de:'Verbindung wird hergestellt…',ja:'接続しています…',fr:'Connexion en cours…'};
  let configReady=local, starting=false, booting=false;
+ const loadText={
+  ko:['로딩 중…','예상 약 5~15초','초 경과'],en:['Loading…','About 5–15 s',' s elapsed'],
+  de:['Wird geladen…','Etwa 5–15 s',' s vergangen'],fr:['Chargement…','Environ 5 à 15 s',' s écoulées'],
+  ja:['読み込み中…','目安 約5〜15秒','秒経過']
+ };
+ let loadClock,initialConnect=true;
+ function riverLoading(on,begin=performance.now()){
+  clearInterval(loadClock);
+  $('riverLoading').hidden=!on;
+  $('landscapeSection').classList.toggle('is-loading',on);
+  if(!on)return;
+  function tick(){
+   const [title,estimate,unit]=loadText[lang]||loadText.ko;
+   const elapsed=Math.max(0,Math.floor((performance.now()-begin)/1000));
+   if($('riverLoadLabel').textContent!==title)setText('riverLoadLabel',title);
+   setText('riverLoadTime',(elapsed<15?estimate+' · ':'')+elapsed+unit);
+  }
+  tick();loadClock=setInterval(tick,1000);
+ }
  async function api(path,body,timeout=65000){
   const headers={};
   if(body)headers['Content-Type']='application/json';
@@ -111,7 +130,7 @@
  }
  async function connect(){
   if(booting)return;
-  booting=true;$('offlinePreview').hidden=true;ready();$('connectAgain').hidden=true;setText('startError','');
+  riverLoading(true,initialConnect?0:performance.now());initialConnect=false;booting=true;$('offlinePreview').hidden=true;ready();$('connectAgain').hidden=true;setText('startError','');
   setText('connectionStatus',connecting[lang]);
   try{
    const previewTimer=setTimeout(()=>{if(booting)offerPreview({});},4500);
@@ -127,7 +146,7 @@
   }catch(error){
    configReady=false;offerPreview(error);
    setText('startError',T().startError);setText('connectAgain',T().retryButton);$('connectAgain').hidden=false;
-  }finally{booting=false;setText('connectionStatus','');ready();}
+  }finally{riverLoading(false);booting=false;setText('connectionStatus','');ready();}
  }
  // The artist's written exclamations are shared across the language versions.
  const interjection=Object.freeze({
@@ -163,6 +182,7 @@
  }
  async function start(){
   if(starting||!configReady||!$('consent').checked)return;
+  if(!local)riverLoading(true);
   starting=true;setText('connectionStatus',local?'':connecting[lang]);
   loadBundledSound();music.start();
   $('startButton').disabled=true;setText('startError','');
@@ -171,7 +191,7 @@
    else {const response=await api('/session',{country:'ZZ',residence:$('residence').value.trim(),locale:lang,consent:true,protocol:'river-v3'});auth={session_id:response.session_id,session_token:response.session_token};s=response;}
    $('language').disabled=true;ask();
   }catch(error){setText('startError',T().startError);offerPreview(error);}
-  finally{starting=false;setText('connectionStatus','');ready();}
+  finally{riverLoading(false);starting=false;setText('connectionStatus','');ready();}
  }
  function localTurn(req){
   const text=req.trigger==='skip'?'':req.text.trim(),idx=s.next_index,final=idx===8,v=text?C.classify(text):null;
@@ -283,7 +303,7 @@
    if(!active()||busy||document.hidden)return;
    clearTimeout(timer);busy=true;
    try{
-    const result=await api('/previous-desire?scope=latest&recent=1',null,25000);
+    const result=await api('/previous-desire?scope=latest&recent=1&words=1',null,25000);
     if(!active())return;
     const records=result.recent||(result.desire_number?[result]:[]);
     const number=await updateSources(records);
@@ -348,6 +368,7 @@
   scene.setWishLetters(wishText);
   const visitorSprites=new Map();
   watchAudience(async records=>{
+   scene.setPeerWords(records.flatMap(row=>Array.isArray(row.wish_words)?row.wish_words:[]));
    const numbers=[...new Set(records.map(row=>Number(row.desire_number)))];
    await Promise.all(numbers.map(async number=>{
     if(visitorSprites.has(number))return;
@@ -413,15 +434,71 @@
   await Promise.all([nextVariant(),nextVariant()]);
  }
  const collectiveText={
-  ko:['함께 흘려보낸 열여섯 욕망','소원을 흘려보낸 사람들 · {n}명','01–16은 욕망 번호예요. 1위 2점 · 2위 1점','집계를 불러오지 못했어요.','다시 보기'],
-  en:['Sixteen desires','People who sent a wish · {n}','Desires 01–16 · First 2 points · Second 1 point','Totals unavailable.','Retry'],
-  de:['Sechzehn Wünsche','Menschen, die einen Wunsch geschickt haben · {n}','Wünsche 01–16 · Platz 1: 2 Punkte · Platz 2: 1 Punkt','Summe nicht verfügbar.','Erneut laden'],
-  fr:['Seize désirs','Personnes ayant envoyé un souhait · {n}','Désirs 01–16 · Premier 2 points · Deuxième 1 point','Total indisponible.','Réessayer'],
-  ja:['みんなの十六の欲望','願いを流した人 · {n}人','01–16は欲望の番号です。1位 2点・2位 1点','集計を読み込めませんでした。','再読み込み']
+  ko:['소원을 흘려보낸 사람들 · {n}명','집계를 불러오지 못했어요.','다시 보기'],
+  en:['People who sent a wish · {n}','Totals unavailable.','Retry'],
+  de:['Menschen, die einen Wunsch geschickt haben · {n}','Summe nicht verfügbar.','Erneut laden'],
+  fr:['Personnes ayant envoyé un souhait · {n}','Total indisponible.','Réessayer'],
+  ja:['願いを流した人 · {n}人','集計を読み込めませんでした。','再読み込み']
  };
+ function artworkGradient(image){
+  const sample=document.createElement('canvas');
+  sample.width=sample.height=40;
+  const ctx=sample.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(image,0,0,40,40);
+  const pixels=ctx.getImageData(0,0,40,40).data,bins=new Map();
+  for(let i=0;i<pixels.length;i+=4){
+   if(pixels[i+3]<64)continue;
+   const rgb=[pixels[i],pixels[i+1],pixels[i+2]];
+   const key=rgb.map(c=>c>>5).join(',');
+   if(!bins.has(key))bins.set(key,{rgb,count:0});
+   bins.get(key).count++;
+  }
+  const colors=[...bins.values()].sort((a,b)=>b.count-a.count);
+  if(!colors.length)return '';
+  const selected=[colors.shift().rgb];
+  while(selected.length<3 && colors.length){
+   let best=0,highest=-1;
+   for(let i=0;i<colors.length;i++){
+    const {rgb,count}=colors[i];
+    const distance=Math.min(...selected.map(old=>rgb.reduce((sum,c,j)=>sum+(c-old[j])**2,0)));
+    const score=distance*Math.sqrt(count);
+    if(score>highest){best=i;highest=score;}
+   }
+   selected.push(colors.splice(best,1)[0].rgb);
+  }
+  while(selected.length<3)selected.push(selected[selected.length-1]);
+  return 'linear-gradient(180deg,'+selected.map(rgb=>'rgb('+rgb.join(',')+')').join(',')+')';
+ }
+ const gradients=new Map();
+ let painting=false;
+ async function paintCollective(){
+  if(painting || !$('collective').open)return;
+  painting=true;
+  try{
+   const lists=await catalogs(),items=[...D.taxonomy];
+   async function worker(){
+    while(items.length && $('collective').open){
+     const {id}=items.shift();
+     const bar=$('collectiveBars').querySelector('[data-desire="'+id+'"]');
+     if(!bar)continue;
+     if(!gradients.has(id)){
+      for(const item of candidatesFor(id,...lists)){
+       try{
+        const gradient=artworkGradient(await WishEnding.texture(item));
+        if(gradient){gradients.set(id,gradient);break;}
+       }catch{}
+      }
+     }
+     if(gradients.has(id))bar.style.backgroundImage=gradients.get(id);
+    }
+   }
+   await Promise.all([worker(),worker()]);
+  }finally{painting=false;}
+ }
+ $('collective').addEventListener('toggle',paintCollective);
  async function showCollective(){
-  const [title,count,key,error,retry]=collectiveText[lang];
-  $('collective').hidden=false;setText('collectiveTitle',title);setText('collectiveKey',key);
+  const [count,error,retry]=collectiveText[lang];
+  $('collective').hidden=false;setText('collectiveCount',count.replace('{n}','…'));
   $('collectiveRetry').hidden=true;
   try{
    const result=await api('/collective');
@@ -430,8 +507,8 @@
     const n=result.points[item.id]||0,cell=document.createElement('span'),bar=document.createElement('i');
     cell.setAttribute('role','listitem');cell.setAttribute('aria-label','desire'+item.number+' · '+n);
     cell.title='desire'+item.number+' · '+n;
-    bar.style.height=(110*n/max)+'px';cell.append(bar,String(item.number).padStart(2,'0'));return cell;
-   }));setText('collectiveCount',count.replace('{n}',result.count));
+    bar.dataset.desire=item.id;bar.style.height=(110*n/max)+'px';cell.append(bar,String(item.number).padStart(2,'0'));return cell;
+   }));setText('collectiveCount',count.replace('{n}',result.count));void paintCollective();
   }catch{setText('collectiveCount',error);setText('collectiveRetry',retry);$('collectiveRetry').hidden=false;}
  }
  $('collectiveRetry').onclick=showCollective;
@@ -520,6 +597,6 @@
  }
  applyLanguage();ready();
  $('connectAgain').addEventListener('click',connect);
- if(!local)connect();
+ if(local)riverLoading(false);else connect();
  requestAnimationFrame(clock);
 })();
