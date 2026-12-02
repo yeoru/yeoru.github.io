@@ -18,15 +18,28 @@
 #riverLoading:not([hidden]){position:absolute;inset:0;z-index:8;display:grid;align-content:center;justify-items:center;gap:.5rem;background:rgba(9,18,17,.42);color:#deebcf;text-align:center;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 #landscapeSection.is-loading canvas{filter:blur(3px)}
 #riverLoading small{font-size:.78rem;color:#c1d1be}
+#entryLanguage{position:relative;z-index:10;width:fit-content;margin:.5rem auto .9rem;text-align:center}
+#entryLanguage summary{display:inline-block;cursor:pointer;padding:.45rem 1rem;border-radius:1.2rem;background:#28382f;color:#eaf2d8;position:relative}
+#entryLanguage summary::after{content:"";position:absolute;bottom:-5px;left:45%;border:6px solid transparent;border-bottom:0;border-top-color:#28382f}
+#entryLanguage div{display:flex;justify-content:center;flex-wrap:wrap;gap:.35rem;margin-top:.6rem}
+#entryLanguage button[aria-pressed=true]{text-decoration:underline}
+#welcome #startButton{display:block;margin:1.3rem auto}
+#riverLoadLabel{font-size:clamp(36px,7vw,76px);line-height:1.1}
+#riverLoadLabel span{display:inline-block;animation:loadDots 1.35s steps(1) infinite}
+@keyframes loadDots{0%{clip-path:inset(0 100% 0 0)}25%{clip-path:inset(0 66% 0 0)}50%{clip-path:inset(0 33% 0 0)}75%{clip-path:inset(0)}}
+@media(prefers-reduced-motion:reduce){#riverLoadLabel span{animation:none}}
 </style></head>
 <body>
  <details id="waterMenu"><summary aria-label="메뉴">☰</summary><div class="menu-panel">
  <a class="menu-brand" href="wish_water.html">≈ WISH WATER <small>YANG YEONGJU</small></a>
  <span id="modeBadge"></span><select id="language" hidden><option value="ko">ko</option><option value="en">en</option><option value="de">de</option><option value="fr">fr</option><option value="ja">ja</option></select><div id="langIcons" role="group"><button type="button" data-locale="ko" lang="ko" aria-label="한국어" title="한국어">한</button><button type="button" data-locale="en" lang="en" aria-label="English" title="English">EN</button><button type="button" data-locale="de" lang="de" aria-label="Deutsch" title="Deutsch">DE</button><button type="button" data-locale="fr" lang="fr" aria-label="Français" title="Français">FR</button><button type="button" data-locale="ja" lang="ja" aria-label="日本語" title="日本語">日</button></div><div class="menu-actions"><button id="musicButton" type="button"></button><button id="aboutButton" type="button"></button></div><a class="menu-color" href="color.html">색깔찾기</a></div></details>
  <main>
+  <details id="entryLanguage"><summary lang="en">Language</summary>
+   <div><button type="button" data-entry-lang="ko" lang="ko">한국어</button><button type="button" data-entry-lang="en" lang="en">English</button><button type="button" data-entry-lang="de" lang="de">Deutsch</button><button type="button" data-entry-lang="fr" lang="fr">Français</button><button type="button" data-entry-lang="ja" lang="ja">日本語</button></div>
+  </details>
 
   <section id="landscapeSection" class="landscape is-loading" aria-label="별빛 아래 돌탑에 막혀 있는 물길">
-   <div id="riverLoading"><span id="riverLoadLabel" role="status">로딩 중…</span><small id="riverLoadTime">예상 약 5~15초</small></div>
+   <div id="riverLoading"><span id="riverLoadLabel" role="status" lang="en">Loading<span aria-hidden="true">...</span></span><small id="riverLoadTime">예상 약 5~15초</small></div>
    <canvas id="landscape" width="720" height="420" role="img" aria-label="질문마다 연두색 다면체가 강 위에 떠오르고 마지막 소원에서 색을 띤 변이 이미지로 바뀌는 풍경"></canvas>
    <div class="specimen-label"><span class="pulse-dot"></span><span id="specimenCaption" aria-live="polite">아직 이름 없는 물결</span></div>
    <div class="scene-coordinate" aria-hidden="true">FIELD NOTES<br>16 DESIRES / ONE CURRENT</div>
@@ -37,13 +50,9 @@
   </div>
   </section>
   <section id="welcome" class="conversation welcome">
-   <button id="startButton" class="primary" disabled>입장하기 ↗</button>
-   <form id="originForm" hidden>
-<label class="question" style="display:block;margin-bottom:1rem" id="residenceLabel" for="residence">어디서 오셨나요? 사시는 나라에 대해 알려주세요.</label><input type="text" id="residence" maxlength="300" style="display:block;width:100%;box-sizing:border-box;font:inherit;padding:.7em;background:transparent;color:inherit;border:1px solid #536151">
    <label class="consent"><input type="checkbox" id="consent" checked><span id="consentLabel">작품 참여와 답변의 연구용 저장에 동의해요.</span></label>
    <details class="privacy-details"><summary aria-label="참여 및 저장 안내 펼치기">참여·저장 안내 <span aria-hidden="true">⌄</span></summary><p class="privacy-note" id="privacyNote"></p></details>
-   <button id="originNext" class="primary" type="submit">다음 ↗</button>
-   </form>
+   <button id="startButton" class="primary" disabled>입장하기 ↗</button>
    <span id="connectionStatus" class="subtle" role="status"></span> <button id="connectAgain" class="text-button" type="button" hidden></button>
    <a id="offlinePreview" hidden class="text-button"></a><p id="startError" class="error" role="alert"></p>
   </section>
@@ -71,11 +80,12 @@
  </main>
  <footer><span>WISH WATER <i>by</i> YANG YEONGJU</span><span id="footerNote">각자의 이야기가 만나는 물길.</span></footer>
  <dialog id="aboutDialog"><button id="closeAbout" class="close-button" aria-label="Close">×</button><div class="eyebrow">ABOUT THIS WORK</div><h2 id="aboutTitle">물 속 다양한 이야기가 필요해.</h2><p id="aboutText"></p><p id="aboutTechnical" class="subtle"></p><p id="aboutContact" class="subtle"></p><div class="sound-settings"><label><input id="soundEnabled" type="checkbox" checked> <span id="soundLabel">돌 소리 켜기</span></label><p id="soundStatus" class="subtle">임시 합성 돌 소리</p><label class="audio-file-label" for="stoneAudioFile" id="audioFileLabel">내 돌 소리 파일 선택</label><input id="stoneAudioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac"><p id="audioHint" class="subtle">파일은 이 기기에서만 사용해요. 임의 구간을 0.5초·1초·2초로 재생합니다.</p><button id="testSound" type="button" class="text-button">소리 들어보기</button></div></dialog>
- <script src="wish-water-assets/runtime.js"></script><script src="wish-water-assets/js/data.js?v=20261108v3"></script><script src="wish-water-assets/js/core.js?v=culture2"></script><script src="wish-water-assets/js/landscape.js?v=shoal1"></script><script src="wish-water-assets/js/sound.js?v=20261016v6"></script><script src="wish-water-assets/js/locales-extra.js?v=20261016v6"></script>
+ <script src="wish-water-assets/runtime.js"></script><script src="wish-water-assets/js/data.js?v=20261108v3"></script><script src="wish-water-assets/js/core.js?v=culture2"></script><script src="wish-water-assets/js/landscape.js?v=moonpath1"></script><script src="wish-water-assets/js/sound.js?v=20261016v6"></script><script src="wish-water-assets/js/locales-extra.js?v=20261016v6"></script>
 <script src="wish-water-assets/js/daily-questions.js?v=tide1"></script>
 <script src="wish-water-assets/js/mutation-counts.js?v=20261201-weighted"></script>
 <script src="wish-water-assets/js/river-ending.js?v=shoal1"></script>
-<script src="wish-water-assets/js/app.js?v=shoal1"></script>
+<script src="wish-water-assets/js/moon-questions.js?v=1"></script>
+<script src="wish-water-assets/js/app.js?v=quietmoon1"></script>
 <script>
 (function () {
   "use strict";

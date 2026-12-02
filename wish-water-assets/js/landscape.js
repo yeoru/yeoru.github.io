@@ -120,7 +120,17 @@
   drawMoon(time){
    const g=this.ctx;
    const light=this.releaseAt===null?0:this.reduced?1:smooth((time-this.releaseAt)/3000);
-   g.save();g.globalAlpha=.50;g.translate(360,68);
+   if(!this.moonPhase)return;
+   const phase=this.moonPhase,r=29;
+   g.save();g.globalAlpha=.62;g.translate(mix(125,588,phase),69-12*Math.sin(Math.PI*phase));
+   g.beginPath();g.arc(0,0,r,Math.PI/2,Math.PI*1.5);
+   for(let i=0;i<=48;i++){
+    const a=-Math.PI/2+Math.PI*i/48;
+    g.lineTo((2*phase-1)*r*Math.cos(a),r*Math.sin(a));
+   }
+   g.closePath();
+   g.fillStyle='rgba(205,194,140,.25)';g.fill();
+   g.strokeStyle='rgba(234,219,157,.45)';g.lineWidth=.8;g.stroke();g.clip();
    if(light>0){
     const halo=g.createRadialGradient(0,0,27,0,0,51);
     halo.addColorStop(0,'rgba(240,223,154,'+(.095*light)+')');halo.addColorStop(1,'rgba(240,223,154,0)');
