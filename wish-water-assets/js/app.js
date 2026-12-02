@@ -177,8 +177,8 @@
   loadBundledSound();music.start();
   $('startButton').disabled=true;setText('startError','');
   try{
-   if(local){s={question_set:"culture-v2",revision:0,next_index:0,question:daily[0][lang],accepted_count:0,cumulative:null,leader:null,image:null,completed:false,final_empty:false,locale:lang,country:$('country').value};}
-   else {const response=await api('/session',{country:$('country').value,locale:lang,consent:true,protocol:'culture-v2'});auth={session_id:response.session_id,session_token:response.session_token};s=response;}
+   if(local){s={question_set:"river-v3",revision:0,next_index:0,question:daily[0][lang].replace('{country}',$('country').value==='ZZ'?'':' ('+countryName($('country').value)+')'),accepted_count:0,cumulative:null,leader:null,image:null,completed:false,final_empty:false,locale:lang,country:$('country').value};}
+   else {const response=await api('/session',{country:$('country').value,locale:lang,consent:true,protocol:'river-v3'});auth={session_id:response.session_id,session_token:response.session_token};s=response;}
    $('language').disabled=true;ask();
   }catch(error){setText('startError',T().startError);offerPreview(error);}
   finally{starting=false;setText('connectionStatus','');ready();}
@@ -190,10 +190,7 @@
   const record={session_mode:'local_demo',question_id:daily[idx].id,question_presented:s.question,country:s.country,ui_language:lang,
    text,instantaneous:v,cumulative,missing_reason:text?null:req.trigger==='skip'?'manual_skip':'timeout_empty',
    analysis_status:text?'demo':'missing',cultural_observations:[],...req};records.push(record);
-  const declined=/화(?:가|는)?\s*(?:(?:안|별로 안)\s*(?:나|났)|(?:나지|나진)\s*않|(?:났던|났을|난|날|나는|날 만한)\s*(?:일|적|일이|일은|일도|적이|적은|적도)\s*(?:전혀\s*)?없)|(?:not|never|haven.t been|wasn.t|didn.t (?:get|feel))\s+(?:really\s+)?(?:been\s+)?(?:angry|mad)|(?:nicht|nie)\s+wütend|pas\s+(?:en colère|énervé)|腹が立ったこと(?:は|が)?ない|怒って(?:い)?ない/iu.test(text) || (/화가?\s*(?:가\s*)?(?:났|난|나|날)|화나는|분노|짜증|angry|anger|mad\b|wütend|ärger|colère|énerv|腹が立|怒[っらりる]/iu.test(s.question) && /^(?:요즘|최근(?:에)?|딱히|별로|아니[요야]?|그런\s*(?:일|적)[은이]?|전혀|\s)*(?:없(?:어(?:요)?|었어(?:요)?|다)|아니[요야]?|no(?:pe)?|not really|never|nein|non|pas vraiment|いいえ|ない|ありません)[.!。\s]*$/iu.test(text.trim()));
-  const smile=window.WISH_SMILE[lang];
-  const switchEmotion=declined&&idx>=2&&idx<7&&!records.some(r=>r.question_presented===smile);
-  return {...s,revision:s.revision+1,next_index:final?idx:idx+1,question:final?(text?'':daily[8][lang]):switchEmotion?smile:daily[idx+1][lang],
+  return {...s,revision:s.revision+1,next_index:final?idx:idx+1,question:final?(text?'':daily[8][lang]):daily[idx+1][lang],
    cumulative,leader:winner,image:text?C.image(winner,counters)||s.image:s.image,completed:!!(final&&text),final_empty:!!(final&&!text),
    accepted:!!text,reply:text?T().reply:T().missing,instantaneous:v,analysis_status:text?'demo':'missing',flash_image:flash?C.image('DESTR_01',{},'random'):null};
  }
@@ -205,7 +202,7 @@
    const result=local?localTurn(pending):await api('/turn',pending);
    if(result.analysis_status!=='error'&&oldKind==='main')answers[oldIdx]=result.accepted;
    if(oldIdx===8&&result.accepted)wishText=pending.text;
-   if(!local)records.push({...result,question_id:result.answered_topic||(s.question_set==="culture-v2"?daily:D.questions)[oldIdx].id,input:pending.text});
+   if(!local)records.push({...result,question_id:result.answered_topic||(s.question_set==="river-v3"?daily:D.questions)[oldIdx].id,input:pending.text});
    const submittedText=pending.text;
    if(result.accepted && !result.completed && result.analysis_status!=='error' && result.instantaneous){
     const type=C.leader(result.instantaneous,result.leader);
@@ -313,8 +310,15 @@
    scene.addVariant(group.first);group.sprites.push(cloud.sprites.at(-1));secondary.push(group);
   }
   while(runners.length && secondary.length<4)secondary.push(runners[(secondary.length-runners.length)%runners.length]);
-  const deck=shuffle([...Array(secondary.length?10:14).fill(representative),...Array(6).fill(variants),...secondary]);
-  cloud.bodies.forEach((body,i)=>{body.group=deck[i];});
+  let assignedOthers=0;
+  cloud.assignGroup=(body,index)=>{
+   if(index%9===7 && secondary.length && assignedOthers<5){
+    body.group=secondary[assignedOthers++%secondary.length];
+   }else{
+    body.group=index%4===2?variants:representative;
+   }
+  };
+  cloud.bodies.forEach(cloud.assignGroup);
   main.sprites=variants.sprites;
   const pendingGroups=[main,...runners].filter(g=>g.urls.length);
   async function nextVariant(){

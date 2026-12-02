@@ -129,9 +129,30 @@
    this.stage=smooth((mainCount-4)/5);
    while(this.spheres.length<count){
     const i=this.spheres.length,phase=i*2.39996;
-    this.spheres.push({x:52+(i*87)%234,r:17+(i*5)%9,phase,
-     speed:1+.24*Math.sin(phase),born:performance.now()});
+    this.spheres.push(this.makeBody(i,52+(i*87)%234,phase));
+
    }
+  }
+  makeBody(index,pathX,phase){
+   const r=17+(index*5)%9;
+   return {pathX,x:pathX,r,size:r*2,phase,row:index*3%7,speed:1+.24*Math.sin(phase),born:performance.now(),
+    tilt:phase,spin:.12*Math.cos(phase),dx:0,dy:0,vx:0,vy:0,twist:0,angular:0,cooldown:0,pick:Math.random()};
+  }
+  swim(b,q,t,dt,opening){
+   const pace=1+.28*Math.sin(t*.44+b.phase);
+   const pass=opening>=Math.max(6,b.r-16);
+   const stop=303-b.r-12*b.row;
+   if(!this.reduced)b.pathX+=dt*(7+q*12)*b.speed*pace;
+   if(!pass)b.pathX=Math.min(b.pathX,stop);
+   if(b.pathX>720+b.size){b.pathX=-b.size;b.pick=Math.random();}
+   const sway=b.phase+t*(.65+.18*b.speed);
+   const pulse=(t+b.phase*2)%(5+b.speed);
+   const stroke=this.reduced||pulse>=.72?0:Math.sin(Math.PI*pulse/.72)**2;
+   const x=b.pathX+3*Math.sin(sway)-12*stroke;
+   const water=this.surface(x,q,t);
+   const depth=Math.max(0,this.bottom(x,q,t)-water-b.r);
+   const y=water+depth*(.03+.10*b.row)+2*Math.sin(sway*.84)-stroke*(b.row===0?15:4);
+   return {x,y,water,sway};
   }
   drawWireSphere(g,r,yaw,tilt,flatten){
    const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
@@ -157,10 +178,7 @@
     g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
    }
   }
-  drawSpheres(q,t,time,dt){
-   const cloud=this.overflow;
-   const age=cloud?(time-cloud.started)/1000:0;
-   if(cloud&&(age>5||this.reduced))return;
+  gateOpening(time){
    // The gap widens continuously while each visible stone lifts.
    let opening=0;
    for(const start of this.removed.values())opening+=this.reduced?1:smooth((time-start)/1400);
@@ -168,40 +186,16 @@
     if(this.releaseAt<0)opening=9;
     else for(const stone of this.releasePlan)opening+=this.reduced?1:smooth((time-this.releaseAt-stone.delay)/1400);
    }
-   const g=this.ctx;
-   for(const [i,body] of this.spheres.entries()){
-    const {phase,r}=body;
-    const canPass=opening>=r-16;
-    const stop=309-r-(i%4)*14;
-    if(this.reduced){
-     body.x=canPass?430+(i*83)%243:52+(i*87)%234;
-    }else{
-     const pace=1+.32*Math.sin(t*(.44+.13*body.speed)+phase);
-     body.x+=dt*(7+q*12)*body.speed*pace;
-     if(!canPass)body.x=Math.min(body.x,stop);
-     if(body.x>720+r)body.x=-r;
-    }
-    const sway=t*(.7+.28*body.speed)+phase;
-    const x=body.x+3.4*Math.sin(sway*.73);
-    const y=this.surface(x,q,t)-r*.62+3.2*Math.sin(sway);
-    const birth=this.reduced?1:smooth((time-body.born)/570);
-    const morph=cloud?smooth((age-.05*(i%7))/2.05):0;
-    // Each mesh and its emerging image occupy the same moving water position.
-    g.save();g.translate(x,y);g.scale(.55+.45*birth,.55+.45*birth);
-    const opacity=birth*(cloud?1-smooth((age-3.5)/1.5):1);
-    if(morph<1){
-     g.save();g.globalAlpha=opacity*(1-morph);
-     this.drawWireSphere(g,r,t*.74*body.speed+phase,.30+.22*Math.sin(t*.4+phase),1-morph);
-     g.restore();
-    }
-    if(morph>0){
-     const width=r*2.4*(.66+.34*morph),height=width*cloud.sprite.height/cloud.sprite.width;
-     g.imageSmoothingEnabled=true;g.globalAlpha=opacity*morph;
-     g.drawImage(cloud.mono,-width/2,-height/2,width,height);
-     g.globalAlpha=opacity*smooth((morph-.22)/.78);
-     g.drawImage(cloud.sprite,-width/2,-height/2,width,height);
-    }
-    g.restore();
+   return opening;
+  }
+  drawSpheres(q,t,time,dt){
+   if(this.overflow)return;
+   const g=this.ctx,opening=this.gateOpening(time);
+   for(const b of this.spheres){
+    const pose=this.swim(b,q,t,dt,opening);
+    b.x=pose.x;b.y=pose.y;
+    g.save();g.translate(b.x,b.y);g.globalAlpha=this.reduced?1:smooth((time-b.born)/570);
+    this.drawWireSphere(g,b.r,t*.74*b.speed+b.phase,.30+.22*Math.sin(t*.4+b.phase),1);g.restore();
    }
   }
   startOverflow(image){
@@ -212,7 +206,7 @@
     this.drawWireSphere(ctx,27,.6,.24,1);image=tile;
    }
    if(this.overflow)return;
-   const cloud=this.overflow={started:performance.now(),sprites:[],bodies:[],spray:[],rings:[],keys:new Set(),
+   const cloud=this.overflow={started:performance.now(),sprites:[],bodies:this.spheres,spray:[],rings:[],keys:new Set(),
     swimmer:{x:340,depth:.4,vx:0,vy:0,facing:1},pointer:null,touchId:null,splashClock:0,soil:[],digClock:0};
    this.addVariant(image);
    const mono=document.createElement('canvas'),sprite=cloud.sprites[0];
@@ -220,14 +214,9 @@
    const ctx=mono.getContext('2d');ctx.drawImage(sprite,0,0);
    ctx.globalCompositeOperation='source-atop';ctx.fillStyle='#93a778';ctx.fillRect(0,0,mono.width,mono.height);
    cloud.sprite=sprite;cloud.mono=mono;
-   for(let i=0;i<20;i++){
-    const row=(i*3)%7;
-    const phase=Math.random()*Math.PI*2;
-    cloud.bodies.push({row,phase,slot:cloud.bodies.length,offset:(i+.5)*31+12*Math.sin(phase),
-     speed:12+(6-row)*1.3+Math.random()*6,size:21+row*.9+Math.random()*18,
-     spin:(Math.random()<.5?-1:1)*(.13+Math.random()*.5),tilt:Math.random()*Math.PI*2,
-     dx:0,dy:0,vx:0,vy:0,twist:0,angular:0,cooldown:0,enter:0});
-   }
+   if(!cloud.bodies.length)this.setQuestions(1,0);
+   cloud.capacity=Math.max(42,Math.min(88,Math.round((this.canvas.clientWidth||720)/8)));
+   cloud.nextBirth=cloud.started+1600;
    const c=this.canvas,clear=()=>{cloud.keys.clear();cloud.pointer=null;cloud.touchId=null;};
    c.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();if(e.key==="ArrowUp"&&!e.repeat)this.leap();cloud.keys.add(e.key);}});
    c.addEventListener('keyup',e=>{if(cloud.keys.delete(e.key))e.preventDefault();});
@@ -325,28 +314,21 @@
    cloud.soil=cloud.soil.filter(grain=>grain.age<.85);g.restore();
   }
   drawOverflow(q,time,dt){
-   const cloud=this.overflow,age=this.reduced?14:(time-cloud.started)/1000-1.5;
+   const cloud=this.overflow,age=this.reduced?0:(time-cloud.started)/1000;
    const g=this.ctx,p=cloud.swimmer,t=this.reduced?0:time/1000;
    this.moveShadow(q,t,dt);
-   const bins=new Map();
+   const bins=new Map(),opening=this.gateOpening(time);
+   if(time>=cloud.nextBirth && cloud.bodies.length<cloud.capacity){
+    const i=cloud.bodies.length,parent=cloud.bodies[(i*17+3)%i];
+    const child=this.makeBody(i,parent.pathX-3,Math.random()*Math.PI*2);
+    child.born=time;child.bud=true;child.row=(parent.row+1+i%5)%7;
+    cloud.assignGroup?.(child,i);cloud.bodies.push(child);cloud.nextBirth=time+390;
+   }
    for(const b of cloud.bodies){
-    const margin=b.size+10,cycle=(720+2*margin)/b.speed;
-    const elapsed=this.reduced?b.offset/b.speed:age-b.slot*1.55;
-    if(elapsed<0)continue;
-    const lap=Math.floor(elapsed/cycle),clock=elapsed%cycle;
-    const sway=b.phase+t*(.58+.009*b.speed);
-    // A slow turn changes the path and heading together; the current still carries it downstream.
-    const turn=Math.sin(sway*.64+b.phase);
+    const {x,y:anchorY,water,sway}=this.swim(b,q,t,dt,opening);
     const glide=Math.cos(sway*.64+b.phase);
-    // Short strokes have independent phases. Only shallow swimmers breach the surface.
-    const pulse=(clock+b.phase*2)%(4.8+b.phase*.65);
-    const stroke=this.reduced||pulse>=.85?0:Math.sin(Math.PI*pulse/.85)**2;
-    const x=-margin+clock*b.speed+8*glide-19*stroke;
-    const water=this.surface(x,q,t),depth=Math.max(0,this.bottom(x,q,t)-water);
-    const lane=clamp((b.row+.5+.38*Math.sin(sway*.55))/7+.09*turn);
-    const anchorY=water+Math.max(0,depth-b.size*.52)*(.06+.79*lane)+2.1*Math.sin(sway)-stroke*(b.row===0?28:5);
-    if(b.lap!==lap){b.dx=b.dy=b.vx=b.vy=0;b.lap=lap;b.pick=Math.random();}
-    b.enter=1;
+    const morph=this.reduced?1:smooth((time-cloud.started)/1600);
+    b.enter=b.bud?smooth((time-b.born)/550):1;
     // Each floating body's displaced position survives frames and is pulled back by buoyancy.
     b.vx=(b.vx-b.dx*2.4*dt)*Math.exp(-2.1*dt);b.vy=(b.vy-b.dy*9*dt)*Math.exp(-2.05*dt);
     b.dx=clamp(b.dx+b.vx*dt,-115,115);b.dy=clamp(b.dy+b.vy*dt,-78,26);
@@ -382,13 +364,17 @@
     const size=b.size/Math.max(sprite.width,sprite.height),w=sprite.width*size,h=sprite.height*size;
     const heading=b.tilt+age*b.spin*.48+.13*Math.sin(sway)+.18*glide+b.twist;
     g.save();g.imageSmoothingEnabled=true;g.translate(b.x,b.y);
-    g.rotate(heading);g.globalAlpha=b.enter*(1-b.row*.037);
+    if(morph<1){
+     g.globalAlpha=1-morph;
+     this.drawWireSphere(g,b.r,t*.74*b.speed+b.phase,.30+.22*Math.sin(t*.4+b.phase),1);
+    }
+    g.rotate(heading);g.globalAlpha=b.enter*morph*(1-b.row*.037);
     g.drawImage(sprite,-w/2,-h/2,w,h);g.restore();
     if(b.y+b.size*.7>water){
      // Tint only the submerged portion of the texture, preserving transparent margins.
      g.save();g.beginPath();g.rect(b.x-b.size,water,b.size*2,Math.max(0,this.bottom(b.x,q,t)-water));g.clip();
      g.translate(b.x,b.y);g.rotate(heading);
-     g.globalAlpha=WATER_OPACITY;g.drawImage(sprite.underwater,-w/2,-h/2,w,h);g.restore();
+     g.globalAlpha=WATER_OPACITY*b.enter*morph;g.drawImage(sprite.underwater,-w/2,-h/2,w,h);g.restore();
     }
    }
    this.drawSoil(dt);

@@ -71,3 +71,9 @@ main > #endDescription + #landscapeSection {margin-top:0;}
 #landscapeSection.cue-active canvas {filter:blur(5px);}
 .river-cue {position:absolute;inset:0;display:grid;place-items:center;background:#09120955;color:#e4f6ce;pointer-events:none;}
 .river-cue svg {width:clamp(82px,18vw,172px);height:auto;}
+
+#landscapeSection {position:relative;}
+#landscapeSection .river-foot {position:absolute;inset:8px 0 auto;width:100%;margin:0;display:block;text-align:center;pointer-events:none;}
+#landscapeSection .river-icons {position:absolute;top:0;left:10px;}
+#landscapeSection .river-cue {place-items:start;padding:9px;}
+#landscapeSection .river-cue svg {width:clamp(32px,6vw,55px);}
