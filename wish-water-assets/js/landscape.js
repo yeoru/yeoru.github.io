@@ -247,6 +247,17 @@
    sprite.underwater=tinted;
    this.overflow.sprites.push(sprite);
   }
+  addVisitor(image){
+   const cloud=this.overflow;
+   if(!cloud||cloud.visitor)return;
+   this.addVariant(image);
+   const body=this.makeBody(4,490+Math.random()*44,Math.random()*Math.PI*2);
+   body.row=4;
+   body.group={sprites:[cloud.sprites.at(-1)]};
+   body.rising=this.reduced?1:0;
+   cloud.visitor=body;
+   cloud.bodies.push(body);
+  }
   splash(x,y,vx,force){
    const cloud=this.overflow;
    this.onSplash?.(force);
@@ -318,14 +329,19 @@
    const g=this.ctx,p=cloud.swimmer,t=this.reduced?0:time/1000;
    this.moveShadow(q,t,dt);
    const bins=new Map(),opening=this.gateOpening(time);
-   if(time>=cloud.nextBirth && cloud.bodies.length<cloud.capacity){
-    const i=cloud.bodies.length,parent=cloud.bodies[(i*17+3)%i];
+   const ownCount=cloud.bodies.length-(cloud.visitor?1:0);
+   if(time>=cloud.nextBirth && ownCount<cloud.capacity){
+    const i=ownCount;
+    let parent=cloud.bodies[(i*17+3)%i];
+    if(parent===cloud.visitor)parent=cloud.bodies[0];
     const child=this.makeBody(i,parent.pathX-3,Math.random()*Math.PI*2);
     child.born=time;child.bud=true;child.row=(parent.row+1+i%5)%7;
     cloud.assignGroup?.(child,i);cloud.bodies.push(child);cloud.nextBirth=time+390;
    }
    for(const b of cloud.bodies){
-    const {x,y:anchorY,water,sway}=this.swim(b,q,t,dt,opening);
+    const emerging=b===cloud.visitor && b.rising<1;
+    if(emerging)b.rising=Math.min(1,b.rising+dt/5);
+    const {x,y:anchorY,water,sway}=this.swim(b,q,t,emerging?dt*b.rising:dt,opening);
     const glide=Math.cos(sway*.64+b.phase);
     const morph=this.reduced?1:smooth((time-cloud.started)/1600);
     b.enter=b.bud?smooth((time-b.born)/550):1;
@@ -334,6 +350,12 @@
     b.dx=clamp(b.dx+b.vx*dt,-115,115);b.dy=clamp(b.dy+b.vy*dt,-78,26);
     b.angular*=Math.exp(-2.5*dt);b.twist+=b.angular*dt;
     b.x=x+b.dx;b.y=anchorY+b.dy;b.cooldown=Math.max(0,b.cooldown-dt);
+    if(emerging){
+     b.y=mix(this.bed(b.x)+b.size*.72,b.y,smooth(b.rising));
+     if(b.rising>.2 && b.rising<.65 && cloud.soil.length<30 && Math.random()<dt*6){
+      cloud.soil.push({x:b.x+(Math.random()-.5)*b.r,y:this.bed(b.x),vx:(Math.random()-.5)*14,vy:-10-Math.random()*14,age:0,r:1+Math.random()});
+     }
+    }
     if(p.drive>.13&&b.cooldown===0){
      const dx=b.x-p.x,dy=b.y-p.y,distance=Math.hypot(dx,dy);
      const reach=26+b.size*.5+9*p.drive;
@@ -363,6 +385,12 @@
     const pool=b.group?.sprites;const sprite=pool?.[Math.floor((b.pick||0)*pool.length)]||cloud.sprite;
     const size=b.size/Math.max(sprite.width,sprite.height),w=sprite.width*size,h=sprite.height*size;
     const heading=b.tilt+age*b.spin*.48+.13*Math.sin(sway)+.18*glide+b.twist;
+    if(emerging){
+     g.save();g.beginPath();
+     g.moveTo(b.x-b.size,0);g.lineTo(b.x+b.size,0);
+     for(let edge=b.x+b.size;edge>=b.x-b.size;edge-=2)g.lineTo(edge,this.bed(edge));
+     g.closePath();g.clip();
+    }
     g.save();g.imageSmoothingEnabled=true;g.translate(b.x,b.y);
     if(morph<1){
      g.globalAlpha=1-morph;
@@ -376,6 +404,7 @@
      g.translate(b.x,b.y);g.rotate(heading);
      g.globalAlpha=WATER_OPACITY*b.enter*morph;g.drawImage(sprite.underwater,-w/2,-h/2,w,h);g.restore();
     }
+    if(emerging)g.restore();
    }
    this.drawSoil(dt);
    // Rings and airborne drops cross the foreground even when the river is crowded.

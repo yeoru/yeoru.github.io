@@ -146,14 +146,25 @@
         atlas=(await response.json()).images;
       }
       const selected=atlas.map(v=>({v,weight:Number(weights[v.score_key])||0}))
-        .filter(p=>p.weight>0).sort((a,b)=>b.weight-a.weight||Number(b.v.score_key===leader)-Number(a.v.score_key===leader)||a.v.no-b.v.no).slice(0,2);
-      const total=selected.reduce((sum,p)=>sum+p.weight,0);
+        .sort((a,b)=>b.weight-a.weight||Number(b.v.score_key===leader)-Number(a.v.score_key===leader)||a.v.no-b.v.no).slice(0,2);
       blend.hidden=!selected.length;
       for(const {v,weight} of selected){
         const title=lang==='ko'?v.virus:v.scientific_name||v.virus;
-        const im=element('img');im.alt=title;im.style.opacity=String(weight/total);
-        im.addEventListener('error',()=>{im.hidden=true;status.textContent=copy[lang].unavailable;status.hidden=false;});
-        if(/^\/workshop\/virus\/images\/[\w.-]+$/.test(v.local_image))im.src=v.local_image.slice(1);
+        const im=element('img');im.alt=title;im.style.opacity='0.5';
+        const folder='workshop/virus/images/';
+        const paths=new Set();
+        if(/^\/workshop\/virus\/images\/[\w.-]+$/.test(v.local_image))paths.add(v.local_image.slice(1));
+        for(const name of ['desire_virus'+v.no,'desire'+String(v.no).padStart(2,'0')]){
+          for(const ext of ['png','jpg','webp','jpeg'])paths.add(folder+name+'.'+ext);
+        }
+        const candidates=paths.values();
+        function nextImage(){
+          const next=candidates.next();
+          if(!next.done){im.src=next.value;return;}
+          im.hidden=true;status.textContent=title+' · '+copy[lang].unavailable;status.hidden=false;
+        }
+        im.addEventListener('error',nextImage);
+        nextImage();
         blend.append(im);
         const details=element('details'),label=element('summary');
         label.append(element('span',title),element('small',(weight*100).toFixed(1)+'%'));

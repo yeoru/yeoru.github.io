@@ -160,7 +160,8 @@
   $('questionKind').hidden=s.question_kind!=='followup';setText('questionKind',FOLLOWUP[lang]);
   $('progressDots').replaceChildren(...D.questions.map((q,i)=>{const dot=document.createElement('span');dot.className=answers[i]===true?'answered':answers[i]===false?'skipped':i===s.next_index?'current':'';return dot;}));
   scene.setQuestions(Math.min(D.questions.length,s.next_index+1),s.followups_used||0);
-  setText('specimenCaption',interjection[s.leader]||T().specimen);
+  const dominant=D.taxonomy.find(item=>item.id===s.leader);
+  setText('specimenCaption',dominant?'desire'+dominant.number:T().specimen);
  }
  function enableForm(enabled){$('answer').readOnly=!enabled;for(const id of ['sendButton','pauseButton','skipButton'])$(id).disabled=!enabled;}
  function ask(reset=true){
@@ -279,6 +280,7 @@
   };
   void prepareSplash();
   const intro=reveal();
+  const previous=local?null:api('/previous-desire',null,9000).catch(()=>null);
   const [files,server]=await catalogs();
   const pools=new Map(), remaining=[];
   function shuffle(items){for(let i=items.length-1;i>0;i--){const n=Math.floor(Math.random()*(i+1));[items[i],items[n]]=[items[n],items[i]];}return items;}
@@ -299,19 +301,43 @@
   await intro;
   remaining.sort((a,b)=>b.weight-a.weight);
   const main=pools.get(s.leader)||remaining[0];
-  if(!main){scene.startOverflow();if(s.leader)ending.artUnavailable(lang);return;}
-  scene.startOverflow(main.first);ending.portrait($('pixelPortrait'),main.first,lang);
+  scene.startOverflow(main?.first);
+  async function joinPrevious(){
+   const response=await previous;
+   const type=D.taxonomy.find(item=>item.number===response?.desire_number);
+   if(!type||revision!==portraitVersion)return;
+   const image=pools.get(type.id)?.first||await loadOne({urls:shuffle(candidatesFor(type.id,files,server))});
+   if(image&&revision===portraitVersion)scene.addVisitor(image);
+  }
+  void joinPrevious();
+  if(!main){if(s.leader)ending.artUnavailable(lang);return;}
+  ending.portrait($('pixelPortrait'),main.first,lang);
   const cloud=scene.overflow;
   const variants={id:main.id,sprites:[]};
   const representative={id:main.id,sprites:[cloud.sprite]};
-  const runners=remaining.filter(group=>group!==main).slice(0,4);
+  const others=remaining.filter(group=>group!==main);
+  const close=others.length>0 && main.weight/(main.weight+others[0].weight)<=.550000001;
+  const runners=close?others:others.slice(0,4);
   const secondary=[];
   for(const group of runners){
    scene.addVariant(group.first);group.sprites.push(cloud.sprites.at(-1));secondary.push(group);
   }
   while(runners.length && secondary.length<4)secondary.push(runners[(secondary.length-runners.length)%runners.length]);
   let assignedOthers=0;
+  const total=remaining.reduce((sum,g)=>sum+g.weight,0);
+  const assigned=new Map(remaining.map(g=>[g,0]));
   cloud.assignGroup=(body,index)=>{
+   if(close){
+    // Give the next birth to the type furthest below its share of the growing population.
+    let chosen=main,largest=-Infinity;
+    for(const g of remaining){
+     const deficit=(index+1)*g.weight/total-assigned.get(g);
+     if(deficit>largest){chosen=g;largest=deficit;}
+    }
+    const count=assigned.get(chosen);assigned.set(chosen,count+1);
+    body.group=chosen===main?(count%4===2?variants:representative):chosen;
+    return;
+   }
    if(index%9===7 && secondary.length && assignedOthers<5){
     body.group=secondary[assignedOthers++%secondary.length];
    }else{

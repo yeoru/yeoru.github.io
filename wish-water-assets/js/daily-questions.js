@@ -11,11 +11,11 @@ window.WISH_DAILY_QUESTIONS = [
  {
   "id": "vulnerable",
   "topic": "사회적 약자",
-  "ko": "네가 보기에, 지금 네가 사는 사회에서 가장 약한 위치에 놓인 사람은 누구야?",
-  "en": "Who do you think is in the most vulnerable position in the society you live in?",
-  "de": "Wer ist deiner Ansicht nach in deiner Gesellschaft am verletzlichsten?",
-  "ja": "あなたの暮らす社会で、いちばん弱い立場に置かれているのは誰だと思う？",
-  "fr": "À tes yeux, qui se trouve dans la position la plus vulnérable dans ta société ?"
+  "ko": "네가 보기에, 지금 네 주위에서 가장 약한 위치에 놓인 사람은 누구야?",
+  "en": "Who around you do you think is in the most vulnerable position?",
+  "de": "Wer in deinem Umfeld ist deiner Ansicht nach am verletzlichsten?",
+  "ja": "今、あなたの身近でいちばん弱い立場にいるのは誰だと思う？",
+  "fr": "À tes yeux, qui est dans la position la plus vulnérable autour de toi ?"
  },
  {
   "id": "support",
@@ -29,20 +29,20 @@ window.WISH_DAILY_QUESTIONS = [
  {
   "id": "power",
   "topic": "사회적 힘",
-  "ko": "같은 사회에서 가장 힘이 센 사람은 누구라고 생각해?",
-  "en": "Who do you think holds the most power in that same society?",
-  "de": "Wer hat deiner Meinung nach in derselben Gesellschaft die meiste Macht?",
-  "ja": "同じ社会で、いちばん強い立場にいるのは誰だと思う？",
-  "fr": "Dans cette même société, qui détient le plus de pouvoir, selon toi ?"
+  "ko": "우리 주변에서 가장 힘이 센 사람이 누구라고 생각해?",
+  "en": "Who do you think has the most power among the people around us?",
+  "de": "Wer hat deiner Meinung nach in unserem Umfeld am meisten Macht?",
+  "ja": "私たちの身近で、いちばん力を持っているのは誰だと思う？",
+  "fr": "Qui a le plus de pouvoir autour de nous, à ton avis ?"
  },
  {
   "id": "friction",
   "topic": "일상의 불편",
-  "ko": "네가 사는 곳에서 일상적으로 하는 일 중에, 조금만 더 쉬웠으면 하는 게 있어?",
-  "en": "Where you live, what everyday task do you wish were a little easier?",
-  "de": "Welche alltägliche Sache dürfte dort, wo du lebst, etwas leichter sein?",
-  "ja": "暮らしている場所で、もう少し楽にできたらと思うことはある？",
-  "fr": "Là où tu vis, quelle petite chose du quotidien aimerais-tu rendre plus facile ?"
+  "ko": "조금 불편한 점이 무엇이 있을까?",
+  "en": "What feels a little inconvenient to you?",
+  "de": "Was empfindest du als ein wenig umständlich?",
+  "ja": "少し不便だと感じることはある？",
+  "fr": "Qu’est-ce qui te gêne un peu au quotidien ?"
  },
  {
   "id": "unsaid",
