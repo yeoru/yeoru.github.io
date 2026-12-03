@@ -103,11 +103,7 @@
  function clearMeta(){try{sessionStorage.removeItem('wish-water-session');}catch{}}
  const connecting={ko:'서버에 연결하고 있어요…',en:'Connecting…',de:'Verbindung wird hergestellt…',ja:'接続しています…',fr:'Connexion en cours…'};
  let configReady=local, starting=false, booting=false;
- const loadText={
-  ko:['로딩 중…','예상 약 5~15초','초 경과'],en:['Loading…','About 5–15 s',' s elapsed'],
-  de:['Wird geladen…','Etwa 5–15 s',' s vergangen'],fr:['Chargement…','Environ 5 à 15 s',' s écoulées'],
-  ja:['読み込み中…','目安 約5〜15秒','秒経過']
- };
+ const elapsedUnits={ko:'초 경과',en:' s elapsed',de:' s vergangen',fr:' s écoulées',ja:'秒経過'};
  let loadClock,initialConnect=true;
  function riverLoading(on,begin=performance.now()){
   clearInterval(loadClock);
@@ -115,23 +111,29 @@
   $('landscapeSection').classList.toggle('is-loading',on);
   if(!on)return;
   function tick(){
-   const [title,estimate,unit]=loadText[lang]||loadText.ko;
+   const unit=elapsedUnits[lang];
    const elapsed=Math.max(0,Math.floor((performance.now()-begin)/1000));
 
-   setText('riverLoadTime',(elapsed<15?estimate+' · ':'')+elapsed+unit);
+   setText('riverLoadTime',elapsed+unit);
   }
   tick();loadClock=setInterval(tick,1000);
  }
  async function api(path,body,timeout=65000){
   const headers={};
   if(body)headers['Content-Type']='application/json';
-  if(auth&&path!=='/config'){headers['X-Session-Id']=auth.session_id;headers['X-Session-Token']=auth.session_token;}
+  if(auth&&!['/config','/ready'].includes(path)){headers['X-Session-Id']=auth.session_id;headers['X-Session-Token']=auth.session_token;}
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),timeout);
   try{
-   const response=await fetch(R.apiBase+path,{priority:'high',method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
-   if(!response.ok){const err=new Error('connection_failed');err.status=response.status;throw err;}
-   return await response.json();
+   let response;
+   try{response=await fetch(R.apiBase+path,{priority:'high',method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});}
+   catch(cause){throw Object.assign(new Error('network_failure',{cause}),{networkFailure:true});}
+   if(!response.ok){
+    const detail=await response.json().catch(()=>({}));
+    const err=new Error(detail.error||'connection_failed');err.status=response.status;throw err;
+   }
+   const data=await response.json().catch(()=>{throw Object.assign(new Error('invalid_response'),{status:502});});
+   return data;
   }finally{clearTimeout(timer);}
  }
  function offerPreview(error){
@@ -139,25 +141,51 @@
   link.textContent=({ko:'저장 없이 체험하기',en:'Try without saving',de:'Ohne Speichern ausprobieren',fr:'Essayer sans enregistrer',ja:'保存せずに体験'})[lang];
   if(error.status)link.title='HTTP '+error.status;
  }
+ const entryMessages={
+  ko:['참여 기록 저장소를 확인하고 있어요','AI 연결을 확인하고 있어요','서버 연결을 기다리고 있어요','입장 준비를 마치지 못했어요','현재 입장 한도에 도달했어요','이 답변의 저장 상태를 확인하려면 글을 복사한 뒤 새로고침해 주세요.','다음 질문을 표시하려면 페이지를 새로고침해 주세요.'],
+  en:['Checking answer storage','Checking the AI connection','Waiting for the server','Could not prepare the session','The entry limit has been reached','Copy your answer, then reload to check its status.','Reload to show the next question.'],
+  de:['Antwortspeicher wird geprüft','KI-Verbindung wird geprüft','Warten auf den Server','Eintritt nicht möglich','Das Teilnahmelimit ist erreicht','Kopiere die Antwort und lade die Seite neu, um ihren Status zu prüfen.','Lade die Seite neu, um die nächste Frage zu sehen.'],
+  fr:['Vérification du stockage des réponses','Vérification de la connexion à l’IA','En attente du serveur','Impossible de préparer la session','La limite de participation est atteinte','Copie ta réponse, puis recharge la page pour vérifier son état.','Recharge la page pour afficher la question suivante.'],
+  ja:['回答の保存先を確認しています','AIとの接続を確認しています','サーバーを待っています','入場の準備ができませんでした','参加人数の上限に達しました','回答をコピーしてからページを再読み込みし、保存状態を確認してください。','次の質問を表示するにはページを再読み込みしてください。']
+ };
+ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const transient=err=>err.networkFailure||[408,425,500,502,503,504].includes(err.status);
+ function entryStatus(err){
+  const i=err?.message==='storage_unavailable'?0:err?.message==='ai_unavailable'?1:2;
+  return entryMessages[lang][i];
+ }
+ async function retryRequest(send,limit,onWait){
+  for(let attempt=0;;attempt++){
+   try{return await send();}
+   catch(error){
+    if(!transient(error)||attempt+1>=limit)throw error;
+    if(onWait)onWait(error);
+    await sleep(Math.min(15000,1200*2**Math.min(attempt,4))+Math.random()*300);
+   }
+  }
+ }
+ function waitAtEntrance(send){
+  return retryRequest(send,Infinity,error=>setText('connectionStatus',entryStatus(error)));
+ }
  async function connect(){
-  if(booting)return;
-  riverLoading(true,initialConnect?0:performance.now());initialConnect=false;booting=true;$('offlinePreview').hidden=true;ready();$('connectAgain').hidden=true;setText('startError','');
-  setText('connectionStatus',connecting[lang]);
+  if(booting||starting)return;
+  booting=true;configReady=false;
+  riverLoading(true,initialConnect?0:performance.now());initialConnect=false;
+  $('offlinePreview').hidden=true;$('connectAgain').hidden=true;ready();
+  setText('startError','');setText('connectionStatus',entryStatus());
   try{
-   const previewTimer=setTimeout(()=>{if(booting)offerPreview({});},4500);
-   let config;
-   try{
-    config=await api('/config',null,55000);
-   }finally{clearTimeout(previewTimer);}
-   if(!['live','demo'].includes(config.mode))throw new Error('invalid_config');
+   const config=await waitAtEntrance(()=>api('/ready',null,90000));
+   if(config.ready!==true||!['live','demo'].includes(config.mode))throw new Error('invalid_config');
    Object.assign(R,{mode:config.mode,contact:config.contact,retentionDays:config.retentionDays});
    applyLanguage();
-   await restore();
-   configReady=true;$('offlinePreview').hidden=true;
+   await waitAtEntrance(restore);
+   configReady=true;
   }catch(error){
-   configReady=false;offerPreview(error);
-   setText('startError',T().startError);setText('connectAgain',T().retryButton);$('connectAgain').hidden=false;
-  }finally{riverLoading(false);booting=false;setText('connectionStatus','');ready();}
+   setText('startError',entryMessages[lang][3]+(error.status?' ('+error.status+' · '+error.message+')':''));
+   setText('connectAgain',T().retryButton);$('connectAgain').hidden=false;offerPreview(error);
+  }finally{
+   riverLoading(false);booting=false;setText('connectionStatus','');ready();
+  }
  }
  // The artist's written exclamations are shared across the language versions.
  const interjection=Object.freeze({
@@ -183,6 +211,17 @@
   scene.setQuestions(Math.min(D.questions.length,s.next_index+1),s.followups_used||0);
   document.querySelector('.specimen-label').hidden=true;
  }
+ function entryKey(){
+  const slot='wish-water-entry-'+lang;
+  try{
+   const previous=sessionStorage.getItem(slot);
+   if(previous&&/^[0-9a-f]{64}$/.test(previous))return previous;
+  }catch{}
+  const bytes=crypto.getRandomValues(new Uint8Array(32));
+  const key=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  try{sessionStorage.setItem(slot,key);}catch{}
+  return key;
+ }
  function enableForm(enabled){$('answer').readOnly=!enabled;for(const id of ['sendButton','pauseButton','skipButton'])$(id).disabled=!enabled;}
  function ask(reset=true){
   phase='asking';paused=false;if(reset){active=0;pauseMs=0;pauseCount=0;$('answer').value='';setText('charCount','0 / 3000');}
@@ -200,9 +239,16 @@
   $('startButton').disabled=true;setText('startError','');
   try{
    if(local){s={main_count:10,question_set:"river-v3",revision:0,next_index:0,question:moon[0][lang],accepted_count:0,cumulative:null,leader:null,image:null,completed:false,final_empty:false,locale:lang,country:'ZZ',residence:''};}
-   else {const response=await api('/session',{country:'ZZ',residence:'',locale:lang,consent:true,protocol:'moon-v1'});auth={session_id:response.session_id,session_token:response.session_token};s=response;}
+   else {
+    const entry={country:'ZZ',residence:'',locale:lang,consent:true,protocol:'moon-v1',entry_key:entryKey()};
+    // The same key also recovers a successful insert if the HTTP reply is lost.
+    await waitAtEntrance(()=>api('/ready',null,90000));
+    const response=await waitAtEntrance(()=>api('/session',entry,90000));
+    auth={session_id:response.session_id,session_token:response.session_token};s=response;saveMeta();
+    try{sessionStorage.removeItem('wish-water-entry-'+lang);}catch{}
+   }
    $('language').disabled=true;ask();
-  }catch(error){setText('startError',T().startError);offerPreview(error);}
+  }catch(error){setText('startError',entryMessages[lang][error.status===429?4:3]+(error.status?' (HTTP '+error.status+')':''));offerPreview(error);}
   finally{riverLoading(false);starting=false;$('language').disabled=!!s;setText('connectionStatus','');ready();}
  }
  function localTurn(req){
@@ -217,14 +263,16 @@
    accepted:!!text,reply:text?T().reply:T().missing,instantaneous:v,analysis_status:text?'demo':'missing',flash_image:flash?C.image('DESTR_01',{},'random'):null};
  }
  async function transmit(){
-  if(phase==='sending')return;
-  phase='sending';enableForm(false);$('retryBox').hidden=true;$('answerForm').setAttribute('aria-busy','true');$('typingIndicator').hidden=false;$('questionStage').setAttribute('data-loading','true');$('questionStage').setAttribute('aria-busy','true');$('statusMessage').className='sr-only';setText('statusMessage',T().sending);saveMeta();
+  if(phase==='sending'||!pending)return;
+  phase='sending';$('retryButton').hidden=false;enableForm(false);$('retryBox').hidden=true;$('answerForm').setAttribute('aria-busy','true');$('typingIndicator').hidden=false;$('questionStage').setAttribute('data-loading','true');$('questionStage').setAttribute('aria-busy','true');$('statusMessage').className='sr-only';setText('statusMessage',T().sending);saveMeta();
+  let received=false;
   try{
    const oldIdx=s.next_index,before=s.accepted_count,oldKind=s.question_kind||'main';
-   const result=local?localTurn(pending):await api('/turn',pending);
+   const result=local?localTurn(pending):await retryRequest(()=>api('/turn',pending,90000),3);
+   received=true;
    if(result.analysis_status!=='error'&&oldKind==='main')answers[oldIdx]=result.accepted;
    if(result.completed&&result.accepted)wishText=pending.text;
-   if(!local)records.push({...result,question_id:result.answered_topic||(s.question_set==="river-v3"?daily:D.questions)[oldIdx].id,input:pending.text});
+   if(!local)records.push({...result,question_id:result.answered_topic||mainQuestions()[oldIdx].id,input:pending.text});
    const submittedText=pending.text;
    if(result.accepted && !result.completed && result.analysis_status!=='error' && result.instantaneous){
     const type=C.leader(result.instantaneous,result.leader);
@@ -240,8 +288,13 @@
    s=result;if(result.accepted&&!result.completed)void warmLeader(result.leader);if(removed&&s.accepted_count>before&&scene.remove(before)){sound.play();setText('sceneState',s.accepted_count<=5?'':s.accepted_count<8?T().trickle:T().growing);}else if(result.stone_sound==='tap'){sound.play(.5);}pending=null;setText('reply',result.reply);renderState();
    if(result.completed||result.final_empty)finish();else{ask();if(result.analysis_status==='error'){$('answer').value=submittedText;setText('charCount',`${submittedText.length} / 3000`);pause('paused');setText('statusMessage',T().savedError);}}
    saveMeta();
-  }catch{
-   phase='error';setText('statusMessage','');setText('retryMessage',T().retry);$('retryBox').hidden=false;saveMeta();
+  }catch(error){
+   phase='error';setText('statusMessage','');
+   const reload=received||!transient(error);
+   setText('retryMessage',received?entryMessages[lang][6]:reload?entryMessages[lang][5]:T().retry);
+   $('retryBox').hidden=false;$('retryButton').hidden=reload;saveMeta();
+   if(received)console.error('Wish Water: could not display the saved turn');
+
   }finally{
    $('answerForm').setAttribute('aria-busy','false');$('typingIndicator').hidden=true;$('questionStage').setAttribute('data-loading','false');$('questionStage').setAttribute('aria-busy','false');if($('statusMessage').textContent===T().sending)setText('statusMessage','');$('statusMessage').className='status-message';
   }
@@ -604,11 +657,26 @@
  $('downloadButton').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:D.version,mode:R.mode,session_id:auth?.session_id||'local-preview',country:s.country,language:lang,cumulative:s.cumulative,turns:records},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='wish-water-my-record.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  async function restore(){
   if(local)return;
-  try{const stored=JSON.parse(sessionStorage.getItem('wish-water-session')||'null');if(!stored?.auth)return;auth=stored.auth;lang=stored.lang;$('language').value=lang;applyLanguage();s=await api('/session');records=s.turns||[];answers=stored.answers||[];wishText=stored.wishText||records.slice().reverse().find(turn=>turn.question_id==='wish'&&turn.analysis?.accepted)?.input_redacted||'';active=stored.active||0;pauseMs=stored.pauseMs||0;pauseCount=stored.pauseCount||0;pending=stored.pending;
+  try{const stored=JSON.parse(sessionStorage.getItem('wish-water-session')||'null');if(!stored?.auth)return;auth=stored.auth;lang=stored.lang;$('language').value=lang;applyLanguage();s=await api('/session');records=s.turns||[];
+   if(stored.pending&&!s.completed&&!records.some(r=>r.request?.turn_id===stored.pending.turn_id&&s.revision>stored.pending.revision)){
+    await api('/turn',stored.pending,90000);
+    s=await api('/session');records=s.turns||[];
+   }
+   answers=stored.answers||[];wishText=stored.wishText||records.slice().reverse().find(turn=>turn.question_id==='wish'&&turn.analysis?.accepted)?.input_redacted||'';active=stored.active||0;pauseMs=stored.pauseMs||0;pauseCount=stored.pauseCount||0;pending=stored.pending;
+   // A previous POST may have committed before its reply reached this tab.
+   const committed=pending&&records.find(r=>r.request?.turn_id===pending.turn_id&&s.revision>pending.revision);
+   const failedDraft=committed?.analysis?.analysis_status==='error'?pending.text:'';
+   if(committed){
+    if(committed.question_kind==='main'&&committed.analysis?.analysis_status!=='error'){
+     const index=mainQuestions().findIndex(q=>q.id===committed.question_id);
+     if(index>=0)answers[index]=committed.analysis?.accepted===true;
+    }
+    pending=null;saveMeta();
+   }
    $('language').disabled=true;$('landscapeSection').hidden=false;$('welcome').hidden=true;scene.restore(s.accepted_count,s.completed);
    if(s.completed){wishText=wishText||pending?.text||'';pending=null;renderState();finish();}
-   else if(pending){$('talk').hidden=false;setText('question',s.question);$('answer').value=pending.text;renderState();transmit();}
-   else if(s.final_empty){renderState();finish();}else{ask(false);pause('hidden');}
+   else if(pending){throw new Error('unconfirmed_turn');}
+   else if(s.final_empty){renderState();finish();}else{ask(false);if(failedDraft){$('answer').value=failedDraft;setText('charCount',failedDraft.length+' / 3000');}pause('hidden');}
   }catch(error){
    auth=null;
    if(error.status===401||error instanceof SyntaxError){clearMeta();return;}
